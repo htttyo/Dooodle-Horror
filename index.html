@@ -4,25 +4,80 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Shadows & Waddles</title>
-  <link rel="stylesheet" href="style.css" />
   <script src="https://unpkg.com"></script>
   <script src="https://unpkg.com"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; user-select: none; }
+    body { background: #111318; color: #f0f2f5; overflow: hidden; width: 100vw; height: 100vh; }
+    .screen { display: none; width: 100%; height: 100%; padding: 16px; overflow-y: auto; }
+    .screen.active { display: flex; flex-direction: column; align-items: center; }
+    .top-bar { width: 100%; max-width: 1050px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 10px; flex-wrap: wrap; }
+    .coin-display { background: #232732; border: 2px solid #f5b942; padding: 8px 14px; border-radius: 10px; font-weight: bold; color: #ffd66b; }
+    .event-badge { background: linear-gradient(90deg, #b81d24, #1e7e34); padding: 8px 14px; border-radius: 10px; font-weight: bold; border: 2px solid #fff; font-size: 0.9rem; }
+    .game-title { font-size: 2.2rem; margin-bottom: 14px; text-shadow: 0 4px 12px rgba(220, 38, 38, 0.6); }
+    .menu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; width: 100%; max-width: 1050px; }
+    .panel { background: #1b1f29; border: 2px solid #2e3444; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .panel-header { width: 100%; display: flex; justify-content: space-between; align-items: center; }
+    #preview-canvas { background: #262b38; border-radius: 12px; border: 2px solid #384054; }
+    .color-controls { display: flex; gap: 12px; font-size: 0.9rem; }
+    .color-controls label { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .loadout-summary { width: 100%; background: #14171f; padding: 8px; border-radius: 8px; font-size: 0.85rem; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+    input[type="text"], select { width: 100%; padding: 9px; border-radius: 8px; border: 2px solid #384054; background: #12151c; color: #fff; font-size: 1rem; text-align: center; }
+    .code-box input { font-size: 1.7rem; letter-spacing: 8px; font-weight: bold; }
+    .btn-row { display: flex; gap: 10px; width: 100%; }
+    .btn { flex: 1; padding: 10px; border: none; border-radius: 8px; background: #384054; color: #fff; font-weight: bold; cursor: pointer; }
+    .btn:hover { background: #4a546e; }
+    .btn.primary { background: #2563eb; }
+    .btn.secondary { background: #059669; width: 100%; }
+    .btn.danger { background: #dc2626; }
+    .btn.small { flex: 0; padding: 6px 12px; }
+    .btn.large { font-size: 1.15rem; padding: 13px; width: 100%; margin-top: 10px; }
+    .status-text { font-size: 0.85rem; color: #9ca3af; text-align: center; }
+    hr { width: 100%; border: 1px solid #2e3444; }
+    .server-list { width: 100%; height: 290px; overflow-y: auto; background: #12151c; border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 8px; }
+    .server-item { background: #1e2330; border: 1px solid #343c50; border-radius: 8px; padding: 10px; display: flex; justify-content: space-between; align-items: center; }
+    .empty-msg { color: #6b7280; text-align: center; margin-top: 40px; }
+    .shop-container, .lobby-container { width: 100%; max-width: 880px; background: #1b1f29; border: 2px solid #2e3444; border-radius: 14px; padding: 18px; }
+    .shop-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .tab-btn { flex: 1; padding: 10px; background: #262b38; border: none; color: #fff; border-radius: 8px; font-weight: bold; cursor: pointer; }
+    .tab-btn.active { background: #2563eb; }
+    .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+    .shop-card { background: #13161e; border: 2px solid #2e3444; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; text-align: center; }
+    .shop-card.limited { border-color: #ef4444; }
+    .shop-card p { font-size: 0.82rem; color: #9ca3af; }
+    .lobby-controls { display: flex; gap: 14px; margin-bottom: 14px; }
+    .lobby-controls label { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+    .player-list { background: #12151c; border-radius: 8px; padding: 10px; min-height: 160px; display: flex; flex-direction: column; gap: 8px; }
+    .player-row { background: #1e2330; padding: 10px; border-radius: 8px; display: flex; justify-content: space-between; }
+    #game-screen { padding: 0; position: relative; }
+    #game-canvas { display: block; width: 100vw; height: 100vh; background: #090a0d; }
+    #hud { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 14px; }
+    .hud-top { display: flex; gap: 10px; align-items: center; }
+    .hud-top button { pointer-events: auto; margin-left: auto; }
+    .hud-box { background: rgba(17, 19, 24, 0.85); border: 2px solid #384054; padding: 8px 12px; border-radius: 8px; font-weight: bold; }
+    .hud-prompt { align-self: center; background: rgba(0, 0, 0, 0.8); border: 2px solid #f59e0b; color: #fde68a; padding: 10px 16px; border-radius: 10px; font-weight: bold; }
+    .hud-bottom { display: flex; gap: 14px; align-items: center; justify-content: center; }
+    .hp-bar-wrap { width: 220px; height: 26px; background: #262b38; border: 2px solid #000; border-radius: 8px; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    .hp-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: #16a34a; }
+    #hud-hp-text { position: relative; font-weight: bold; font-size: 0.9rem; text-shadow: 1px 1px 2px #000; }
+    .ability-slot { pointer-events: auto; background: #1e293b; border: 2px solid #38bdf8; color: #fff; padding: 10px 14px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+    .hidden { display: none !important; }
+    .overlay { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.82); display: flex; align-items: center; justify-content: center; z-index: 20; }
+    .gameover-box { background: #1b1f29; border: 3px solid #f59e0b; padding: 28px 36px; border-radius: 16px; text-align: center; display: flex; flex-direction: column; gap: 12px; }
+    .reward-text { font-size: 1.25rem; color: #ffd66b; font-weight: bold; }
+  </style>
 </head>
 <body>
-  <!-- MAIN MENU -->
   <div id="menu-screen" class="screen active">
     <div class="top-bar">
       <div class="coin-display">🪙 <span id="coin-count">0</span> Coins</div>
       <div class="event-badge">🎄 LIMITED EVENT: North Pole & Free Santa Hat!</div>
     </div>
-
-    <h1 class="game-title">SHADOWS &amp; WADDLES</h1>
-
+    <h1 class="game-title">DOOODLE HORROR</h1>
     <div class="menu-grid">
-      <!-- LEFT: CHARACTER & SHOP PREVIEW -->
       <div class="panel">
         <h2>Your Character</h2>
-        <canvas id="preview-canvas" width="200" height="220"></canvas>
+        <canvas id="preview-canvas" width="200" height="210"></canvas>
         <div class="color-controls">
           <label>Skin <input type="color" id="skin-color" value="#e0bfa0" /></label>
           <label>Shirt <input type="color" id="shirt-color" value="#3d7a37" /></label>
@@ -38,19 +93,15 @@
         <button id="open-shop-btn" class="btn secondary">🛒 Shop &amp; Locker</button>
       </div>
 
-      <!-- CENTER: 4-DIGIT SERVER & SOLO -->
       <div class="panel">
         <h2>Play Online (4-Digit Code)</h2>
         <input type="text" id="player-name" maxlength="14" placeholder="Enter Name" value="Player" />
-        <div class="code-box">
-          <input type="text" id="room-code-input" maxlength="4" pattern="[0-9]*" placeholder="0000" />
-        </div>
+        <div class="code-box"><input type="text" id="room-code-input" maxlength="4" pattern="[0-9]*" placeholder="0000" /></div>
         <div class="btn-row">
           <button id="host-btn" class="btn primary">Host Server</button>
           <button id="join-btn" class="btn primary">Join</button>
         </div>
         <p id="network-status" class="status-text">Enter a 4-digit code to host or join.</p>
-
         <hr />
         <h2>Play Solo vs. Bots</h2>
         <select id="solo-map-select">
@@ -68,20 +119,16 @@
         </div>
       </div>
 
-      <!-- RIGHT: LIVE PUBLIC SERVER LIST -->
       <div class="panel">
         <div class="panel-header">
           <h2>Public Server List</h2>
           <button id="refresh-servers-btn" class="btn small">↻</button>
         </div>
-        <div id="server-list" class="server-list">
-          <div class="empty-msg">Scanning for open servers...</div>
-        </div>
+        <div id="server-list" class="server-list"><div class="empty-msg">Scanning for open servers...</div></div>
       </div>
     </div>
   </div>
 
-  <!-- SHOP & LOCKER MODAL -->
   <div id="shop-screen" class="screen">
     <div class="shop-container">
       <div class="top-bar">
@@ -98,7 +145,6 @@
     </div>
   </div>
 
-  <!-- MULTIPLAYER LOBBY -->
   <div id="lobby-screen" class="screen">
     <div class="lobby-container">
       <div class="top-bar">
@@ -130,7 +176,6 @@
     </div>
   </div>
 
-  <!-- GAME SCREEN -->
   <div id="game-screen" class="screen">
     <canvas id="game-canvas"></canvas>
     <div id="hud">
@@ -150,8 +195,6 @@
         <button id="attack-btn" class="ability-slot hidden">[Space] Swipe</button>
       </div>
     </div>
-
-    <!-- GAME OVER OVERLAY -->
     <div id="gameover-overlay" class="overlay hidden">
       <div class="gameover-box">
         <h1 id="gameover-title">SURVIVORS WIN!</h1>
@@ -161,423 +204,14 @@
       </div>
     </div>
   </div>
-
-  <script src="data.js"></script>
-  <script src="renderer.js"></script>
-  <script src="network.js"></script>
-  <script src="game.js"></script>
-</body>
-</html>
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  user-select: none;
-}
-
-body {
-  background: #111318;
-  color: #f0f2f5;
-  overflow: hidden;
-  width: 100vw;
-  height: 100vh;
-}
-
-.screen {
-  display: none;
-  width: 100%;
-  height: 100%;
-  padding: 20px;
-  overflow-y: auto;
-}
-
-.screen.active {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.top-bar {
-  width: 100%;
-  max-width: 1100px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.coin-display {
-  background: #232732;
-  border: 2px solid #f5b942;
-  padding: 8px 16px;
-  border-radius: 10px;
-  font-weight: bold;
-  font-size: 1.1rem;
-  color: #ffd66b;
-}
-
-.event-badge {
-  background: linear-gradient(90deg, #b81d24, #1e7e34);
-  padding: 8px 14px;
-  border-radius: 10px;
-  font-weight: bold;
-  font-size: 0.9rem;
-  border: 2px solid #fff;
-}
-
-.game-title {
-  font-size: 2.5rem;
-  letter-spacing: 2px;
-  margin-bottom: 18px;
-  text-shadow: 0 4px 12px rgba(220, 38, 38, 0.6);
-}
-
-.menu-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 18px;
-  width: 100%;
-  max-width: 1100px;
-}
-
-.panel {
-  background: #1b1f29;
-  border: 2px solid #2e3444;
-  border-radius: 14px;
-  padding: 18px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-}
-
-.panel-header {
-  width: 100%;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-#preview-canvas {
-  background: #262b38;
-  border-radius: 12px;
-  border: 2px solid #384054;
-}
-
-.color-controls {
-  display: flex;
-  gap: 12px;
-  font-size: 0.9rem;
-}
-
-.color-controls label {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-
-.loadout-summary {
-  width: 100%;
-  background: #14171f;
-  padding: 10px;
-  border-radius: 8px;
-  font-size: 0.88rem;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-}
-
-input[type="text"], select {
-  width: 100%;
-  padding: 10px;
-  border-radius: 8px;
-  border: 2px solid #384054;
-  background: #12151c;
-  color: #fff;
-  font-size: 1rem;
-  text-align: center;
-}
-
-.code-box input {
-  font-size: 1.8rem;
-  letter-spacing: 8px;
-  font-weight: bold;
-}
-
-.btn-row {
-  display: flex;
-  gap: 10px;
-  width: 100%;
-}
-
-.btn {
-  flex: 1;
-  padding: 10px 14px;
-  border: none;
-  border-radius: 8px;
-  background: #384054;
-  color: #fff;
-  font-weight: bold;
-  font-size: 0.95rem;
-  cursor: pointer;
-  transition: transform 0.1s, background 0.15s;
-}
-
-.btn:hover { background: #4a546e; }
-.btn:active { transform: scale(0.97); }
-.btn.primary { background: #2563eb; }
-.btn.primary:hover { background: #1d4ed8; }
-.btn.secondary { background: #059669; width: 100%; }
-.btn.secondary:hover { background: #047857; }
-.btn.danger { background: #dc2626; }
-.btn.danger:hover { background: #b91c1c; }
-.btn.small { flex: 0; padding: 6px 12px; }
-.btn.large { font-size: 1.2rem; padding: 14px; width: 100%; margin-top: 12px; }
-
-.status-text {
-  font-size: 0.85rem;
-  color: #9ca3af;
-  text-align: center;
-}
-
-hr {
-  width: 100%;
-  border: 1px solid #2e3444;
-  margin: 4px 0;
-}
-
-.server-list {
-  width: 100%;
-  height: 310px;
-  overflow-y: auto;
-  background: #12151c;
-  border-radius: 8px;
-  padding: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.server-item {
-  background: #1e2330;
-  border: 1px solid #343c50;
-  border-radius: 8px;
-  padding: 10px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.empty-msg {
-  color: #6b7280;
-  text-align: center;
-  margin-top: 40px;
-}
-
-/* SHOP & LOBBY */
-.shop-container, .lobby-container {
-  width: 100%;
-  max-width: 900px;
-  background: #1b1f29;
-  border: 2px solid #2e3444;
-  border-radius: 14px;
-  padding: 20px;
-}
-
-.shop-tabs {
-  display: flex;
-  gap: 10px;
-  margin-bottom: 16px;
-}
-
-.tab-btn {
-  flex: 1;
-  padding: 10px;
-  background: #262b38;
-  border: none;
-  color: #fff;
-  border-radius: 8px;
-  font-weight: bold;
-  cursor: pointer;
-}
-
-.tab-btn.active { background: #2563eb; }
-
-.shop-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 14px;
-}
-
-.shop-card {
-  background: #13161e;
-  border: 2px solid #2e3444;
-  border-radius: 10px;
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 8px;
-  text-align: center;
-}
-
-.shop-card.limited { border-color: #ef4444; }
-.shop-card h3 { font-size: 1.05rem; }
-.shop-card p { font-size: 0.85rem; color: #9ca3af; }
-
-.lobby-controls {
-  display: flex;
-  gap: 16px;
-  margin-bottom: 16px;
-}
-
-.lobby-controls label { flex: 1; display: flex; flex-direction: column; gap: 6px; }
-
-.player-list {
-  background: #12151c;
-  border-radius: 8px;
-  padding: 12px;
-  min-height: 180px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.player-row {
-  background: #1e2330;
-  padding: 10px 14px;
-  border-radius: 8px;
-  display: flex;
-  justify-content: space-between;
-}
-
-/* GAME & HUD */
-#game-screen { padding: 0; position: relative; }
-#game-canvas { display: block; width: 100vw; height: 100vh; background: #090a0d; }
-
-#hud {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 16px;
-}
-
-.hud-top {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
-
-.hud-top button { pointer-events: auto; margin-left: auto; }
-
-.hud-box {
-  background: rgba(17, 19, 24, 0.85);
-  border: 2px solid #384054;
-  padding: 8px 14px;
-  border-radius: 8px;
-  font-weight: bold;
-}
-
-.hud-prompt {
-  align-self: center;
-  background: rgba(0, 0, 0, 0.8);
-  border: 2px solid #f59e0b;
-  color: #fde68a;
-  padding: 10px 18px;
-  border-radius: 10px;
-  font-weight: bold;
-}
-
-.hud-bottom {
-  display: flex;
-  gap: 16px;
-  align-items: center;
-  justify-content: center;
-}
-
-.hp-bar-wrap {
-  width: 240px;
-  height: 28px;
-  background: #262b38;
-  border: 2px solid #000;
-  border-radius: 8px;
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.hp-fill {
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 100%;
-  background: #16a34a;
-  transition: width 0.15s;
-}
-
-#hud-hp-text {
-  position: relative;
-  font-weight: bold;
-  font-size: 0.9rem;
-  text-shadow: 1px 1px 2px #000;
-}
-
-.ability-slot {
-  pointer-events: auto;
-  background: #1e293b;
-  border: 2px solid #38bdf8;
-  color: #fff;
-  padding: 10px 16px;
-  border-radius: 8px;
-  font-weight: bold;
-  cursor: pointer;
-}
-
-.hidden { display: none !important; }
-
-.overlay {
-  position: absolute;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.82);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 20;
-}
-
-.gameover-box {
-  background: #1b1f29;
-  border: 3px solid #f59e0b;
-  padding: 30px 40px;
-  border-radius: 16px;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.reward-text {
-  font-size: 1.3rem;
-  color: #ffd66b;
-  font-weight: bold;
-}
+<script>
 const GAME_DATA = {
   shop: {
     faces: [
       { id: 'default', name: 'Default Eyes', price: 0, slot: 'face', desc: 'Classic vertical eyes.' },
       { id: 'cool', name: 'Cool Face', price: 500, slot: 'face', desc: 'Black shades and a confident smirk.' },
       { id: 'yummy', name: 'Yummy Face', price: 500, slot: 'face', desc: 'Happy curved eyes and tongue out.' },
-      { id: 'nerd_bundle', name: 'Nerd Bundle', price: 800, slot: 'bundle', desc: 'Unlocks Nerd Face + Apple Ability (Heals 25 HP, 30s CD).' },
+      { id: 'nerd_bundle', name: 'Nerd Bundle', price: 800, slot: 'bundle', desc: 'Nerd Face + Apple Ability (Heals 25 HP, 30s CD).' },
       { id: 'santa_hat', name: 'Santa Hat (Limited)', price: 0, slot: 'hat', limited: true, desc: 'Free limited-time Christmas hat!' }
     ],
     abilities: [
@@ -596,105 +230,34 @@ const GAME_DATA = {
       { id: 'frostbite', name: 'Frostbite (Limited)', price: 600, slot: 'monster', limited: true, speed: 215, swipeDmg: 20, abilityName: 'Ice Surge', abilityDmg: 25, abilityCd: 18, desc: 'Limited holiday monster! Chills & damages nearby targets (18s CD).' }
     ]
   },
-
   maps: {
-    forest: {
-      name: 'Forest',
-      bg: '#1c2b1e',
-      grid: '#233626',
-      wallColor: '#3b2818',
-      propType: 'tree',
-      width: 2200,
-      height: 1600
-    },
-    school: {
-      name: 'School',
-      bg: '#2b2d35',
-      grid: '#353842',
-      wallColor: '#4b5563',
-      propType: 'locker',
-      width: 2200,
-      height: 1600
-    },
-    mall: {
-      name: 'Mall',
-      bg: '#36323b',
-      grid: '#423d47',
-      wallColor: '#6d6875',
-      propType: 'counter',
-      width: 2200,
-      height: 1600
-    },
-    northpole: {
-      name: 'North Pole',
-      bg: '#dbeafe',
-      grid: '#bfdbfe',
-      wallColor: '#93c5fd',
-      propType: 'candycane',
-      width: 2200,
-      height: 1600
-    },
-    mines: {
-      name: 'Mines',
-      bg: '#241e1a',
-      grid: '#2e2621',
-      wallColor: '#4a3f37',
-      propType: 'rock',
-      width: 2200,
-      height: 1600
-    },
-    secretlair: {
-      name: 'Secret Lair',
-      bg: '#141c24',
-      grid: '#1b2631',
-      wallColor: '#334155',
-      propType: 'pod',
-      width: 2200,
-      height: 1600
-    },
-    greenhill: {
-      name: 'Green Hill',
-      bg: '#1e6b34',
-      grid: '#268040',
-      wallColor: '#7c4a21',
-      propType: 'palm',
-      width: 2200,
-      height: 1600
-    }
+    forest: { name: 'Forest', bg: '#1c2b1e', grid: '#233626', wallColor: '#3b2818', propType: 'tree', width: 2200, height: 1600 },
+    school: { name: 'School', bg: '#2b2d35', grid: '#353842', wallColor: '#4b5563', propType: 'locker', width: 2200, height: 1600 },
+    mall: { name: 'Mall', bg: '#36323b', grid: '#423d47', wallColor: '#6d6875', propType: 'counter', width: 2200, height: 1600 },
+    northpole: { name: 'North Pole', bg: '#dbeafe', grid: '#bfdbfe', wallColor: '#93c5fd', propType: 'candycane', width: 2200, height: 1600 },
+    mines: { name: 'Mines', bg: '#241e1a', grid: '#2e2621', wallColor: '#4a3f37', propType: 'rock', width: 2200, height: 1600 },
+    secretlair: { name: 'Secret Lair', bg: '#141c24', grid: '#1b2631', wallColor: '#334155', propType: 'pod', width: 2200, height: 1600 },
+    greenhill: { name: 'Green Hill', bg: '#1e6b34', grid: '#268040', wallColor: '#7c4a21', propType: 'palm', width: 2200, height: 1600 }
   }
 };
 
 function generateMapLayout(mapKey) {
   const cfg = GAME_DATA.maps[mapKey] || GAME_DATA.maps.forest;
   const walls = [
-    { x: 0, y: 0, w: cfg.width, h: 40 },
-    { x: 0, y: cfg.height - 40, w: cfg.width, h: 40 },
-    { x: 0, y: 0, w: 40, h: cfg.height },
-    { x: cfg.width - 40, y: 0, w: 40, h: cfg.height },
-    // Interior rooms/dividers
-    { x: 420, y: 300, w: 280, h: 35 },
-    { x: 420, y: 300, w: 35, h: 240 },
-    { x: 1450, y: 300, w: 300, h: 35 },
-    { x: 1715, y: 300, w: 35, h: 250 },
-    { x: 420, y: 1050, w: 35, h: 260 },
-    { x: 420, y: 1275, w: 300, h: 35 },
-    { x: 1450, y: 1275, w: 300, h: 35 },
-    { x: 1715, y: 1040, w: 35, h: 270 },
-    { x: 960, y: 660, w: 280, h: 35 },
-    { x: 960, y: 900, w: 280, h: 35 }
+    { x: 0, y: 0, w: cfg.width, h: 40 }, { x: 0, y: cfg.height - 40, w: cfg.width, h: 40 },
+    { x: 0, y: 0, w: 40, h: cfg.height }, { x: cfg.width - 40, y: 0, w: 40, h: cfg.height },
+    { x: 420, y: 300, w: 280, h: 35 }, { x: 420, y: 300, w: 35, h: 240 },
+    { x: 1450, y: 300, w: 300, h: 35 }, { x: 1715, y: 300, w: 35, h: 250 },
+    { x: 420, y: 1050, w: 35, h: 260 }, { x: 420, y: 1275, w: 300, h: 35 },
+    { x: 1450, y: 1275, w: 300, h: 35 }, { x: 1715, y: 1040, w: 35, h: 270 },
+    { x: 960, y: 660, w: 280, h: 35 }, { x: 960, y: 900, w: 280, h: 35 }
   ];
-
-  // Deterministic themed props so multiplayer clients share exact layout
-  const props = [];
-  const positions = [, [820, 220], [1250, 240], [1950, 250],
+  const propCoords = [, [820, 220], [1250, 240], [1950, 250],
 , [680, 760], [1480, 780], [1940, 800],
 , [840, 1360], [1280, 1380], [1940, 1360],
 , [1100, 1120]
   ];
-  positions.forEach(([x, y], idx) => {
-    props.push({ x, y, w: 54, h: 54, type: cfg.propType, variant: idx % 2 });
-  });
-
+  const props = propCoords.map(([x, y]) => ({ x, y, w: 54, h: 54, type: cfg.propType }));
   const generators = [
     { id: 0, x: 540, y: 440, progress: 0, done: false },
     { id: 1, x: 1600, y: 440, progress: 0, done: false },
@@ -702,707 +265,216 @@ function generateMapLayout(mapKey) {
     { id: 3, x: 540, y: 1150, progress: 0, done: false },
     { id: 4, x: 1600, y: 1150, progress: 0, done: false }
   ];
-
   return { cfg, walls, props, generators };
 }
+
 function drawSurvivor(ctx, p, time) {
   ctx.save();
   ctx.translate(p.x, p.y);
-
-  if (p.invisible) {
-    ctx.globalAlpha = p.isLocalOrTeammate ? 0.35 : 0.0;
+  if (p.invisible) ctx.globalAlpha = p.isLocalOrTeammate ? 0.35 : 0.0;
+  if (p.dead) ctx.rotate(Math.PI / 2);
+  else if (p.moving) {
+    ctx.translate(0, Math.abs(Math.sin(time * 16)) * -4);
+    ctx.rotate(Math.sin(time * 16) * 0.14);
   }
-
-  if (p.dead) {
-    ctx.rotate(Math.PI / 2);
-  } else if (p.moving) {
-    const waddleAngle = Math.sin(time * 16) * 0.14;
-    const bounceY = Math.abs(Math.sin(time * 16)) * -4;
-    ctx.translate(0, bounceY);
-    ctx.rotate(waddleAngle);
-  }
-
-  ctx.lineWidth = 3.5;
-  ctx.strokeStyle = '#000';
-  ctx.lineJoin = 'round';
-
-  // Shoes
+  ctx.lineWidth = 3.5; ctx.strokeStyle = '#000'; ctx.lineJoin = 'round';
   ctx.fillStyle = '#000';
-  ctx.beginPath();
-  ctx.ellipse(-9, 28, 9, 4.5, 0, 0, Math.PI * 2);
-  ctx.ellipse(9, 28, 9, 4.5, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Pants
+  ctx.beginPath(); ctx.ellipse(-9, 28, 9, 4.5, 0, 0, Math.PI * 2); ctx.ellipse(9, 28, 9, 4.5, 0, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = p.pantsColor || '#8fb8e3';
-  ctx.fillRect(-14, 15, 13, 12);
-  ctx.strokeRect(-14, 15, 13, 12);
-  ctx.fillRect(1, 15, 13, 12);
-  ctx.strokeRect(1, 15, 13, 12);
-
-  // Shirt
+  ctx.fillRect(-14, 15, 13, 12); ctx.strokeRect(-14, 15, 13, 12);
+  ctx.fillRect(1, 15, 13, 12); ctx.strokeRect(1, 15, 13, 12);
   ctx.fillStyle = p.shirtColor || '#3d7a37';
-  ctx.beginPath();
-  ctx.roundRect(-16, -6, 32, 23, 6);
-  ctx.fill();
-  ctx.stroke();
-
-  // Arms & Hands
-  ctx.beginPath();
-  ctx.roundRect(-22, -4, 7, 16, 4);
-  ctx.roundRect(15, -4, 7, 16, 4);
-  ctx.fill();
-  ctx.stroke();
-
+  ctx.beginPath(); ctx.roundRect(-16, -6, 32, 23, 6); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(-22, -4, 7, 16, 4); ctx.roundRect(15, -4, 7, 16, 4); ctx.fill(); ctx.stroke();
   ctx.fillStyle = p.skinColor || '#e0bfa0';
-  ctx.beginPath();
-  ctx.arc(-18.5, 13, 4, 0, Math.PI * 2);
-  ctx.arc(18.5, 13, 4, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Head
-  ctx.fillStyle = p.skinColor || '#e0bfa0';
-  ctx.beginPath();
-  ctx.arc(0, -24, 22, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
+  ctx.beginPath(); ctx.arc(-18.5, 13, 4, 0, Math.PI * 2); ctx.arc(18.5, 13, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, -24, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
   const face = p.dead ? 'dead' : (p.face || 'default');
-  drawSurvivorFace(ctx, face);
+  if (face === 'dead') {
+    ctx.beginPath(); ctx.moveTo(-11, -30); ctx.lineTo(-5, -24); ctx.moveTo(-5, -30); ctx.lineTo(-11, -24);
+    ctx.moveTo(5, -30); ctx.lineTo(11, -24); ctx.moveTo(11, -30); ctx.lineTo(5, -24); ctx.stroke();
+    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(2, -13, 4.5, 3, -0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(2, -13, 2, 1, -0.2, 0, Math.PI * 2); ctx.fill();
+  } else if (face === 'cool') {
+    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.moveTo(-21, -28); ctx.lineTo(21, -28); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(-16, -31, 14, 11, 3); ctx.roundRect(2, -31, 14, 11, 3); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-12, -27, 1.8, 0, Math.PI * 2); ctx.arc(-8, -28, 1.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(2, -12); ctx.quadraticCurveTo(8, -11, 10, -15); ctx.stroke();
+  } else if (face === 'yummy') {
+    ctx.beginPath(); ctx.arc(-8, -27, 4, Math.PI, 0); ctx.stroke();
+    ctx.beginPath(); ctx.arc(8, -27, 4, Math.PI, 0); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, -21, 13, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+    ctx.fillStyle = '#f472b6'; ctx.beginPath(); ctx.arc(-5, -10, 4.5, 0, Math.PI); ctx.fill(); ctx.stroke();
+  } else if (face === 'nerd_bundle' || face === 'nerd') {
+    ctx.beginPath(); ctx.moveTo(-21, -26); ctx.lineTo(21, -26); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-7, -26, 7.5, 0, Math.PI * 2); ctx.arc(7, -26, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-7, -32); ctx.lineTo(-7, -20); ctx.moveTo(7, -32); ctx.lineTo(7, -20); ctx.moveTo(-11, -14); ctx.lineTo(11, -14); ctx.stroke();
+    ctx.fillRect(-5, -14, 10, 6); ctx.strokeRect(-5, -14, 10, 6);
+    ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(0, -8); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.moveTo(-5, -35); ctx.lineTo(-5, -15); ctx.moveTo(5, -35); ctx.lineTo(5, -15); ctx.stroke();
+  }
 
   if (p.hat === 'santa_hat') {
-    drawSantaHat(ctx);
+    ctx.fillStyle = '#b91c1c';
+    ctx.beginPath(); ctx.moveTo(-19, -34); ctx.quadraticCurveTo(-5, -56, 20, -36); ctx.lineTo(19, -30);
+    ctx.quadraticCurveTo(-18, -42, -23, -16); ctx.lineTo(-27, -18); ctx.quadraticCurveTo(-26, -34, -19, -34); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(-21, -39, 42, 11, 5); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(-25, -12, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
-
   if (p.cloakWindup > 0 && !p.dead) {
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.arc(0, -5, 36, -Math.PI / 2, -Math.PI / 2 + ((3 - p.cloakWindup) / 3) * Math.PI * 2);
-    ctx.stroke();
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(0, -5, 36, -Math.PI / 2, -Math.PI / 2 + ((3 - p.cloakWindup) / 3) * Math.PI * 2); ctx.stroke();
   }
-
   if (p.appleTimer > 0 && !p.dead) {
-    ctx.fillStyle = '#ef4444';
-    ctx.strokeStyle = '#000';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.arc(26, 2, 7, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#22c55e';
-    ctx.fillRect(25, -8, 4, 4);
+    ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(26, 2, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
-
   ctx.restore();
-
   if (!p.invisible || p.isLocalOrTeammate) {
-    ctx.fillStyle = '#fff';
-    ctx.font = 'bold 12px sans-serif';
-    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(p.name || 'Survivor', p.x, p.y - 54);
   }
 }
-
-function drawSurvivorFace(ctx, face) {
-  ctx.strokeStyle = '#000';
-  ctx.lineWidth = 3;
-  ctx.lineCap = 'round';
-
-  if (face === 'dead') {
-    ctx.beginPath();
-    ctx.moveTo(-11, -30); ctx.lineTo(-5, -24);
-    ctx.moveTo(-5, -30); ctx.lineTo(-11, -24);
-    ctx.moveTo(5, -30); ctx.lineTo(11, -24);
-    ctx.moveTo(11, -30); ctx.lineTo(5, -24);
-    ctx.stroke();
-    ctx.fillStyle = '#000';
-    ctx.beginPath();
-    ctx.ellipse(2, -13, 4.5, 3, -0.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#fff';
-    ctx.beginPath();
-    ctx.ellipse(2, -13, 2, 1, -0.2, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (face === 'cool') {
-    ctx.fillStyle = '#000';
-    ctx.beginPath();
-    ctx.moveTo(-21, -28); ctx.lineTo(21, -28);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.roundRect(-16, -31, 14, 11, 3);
-    ctx.roundRect(2, -31, 14, 11, 3);
-    ctx.fill();
-    ctx.fillStyle = '#fff';
-    ctx.beginPath();
-    ctx.arc(-12, -27, 1.8, 0, Math.PI * 2);
-    ctx.arc(-8, -28, 1.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(2, -12);
-    ctx.quadraticCurveTo(8, -11, 10, -15);
-    ctx.stroke();
-  } else if (face === 'yummy') {
-    ctx.beginPath();
-    ctx.arc(-8, -27, 4, Math.PI, 0);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(8, -27, 4, Math.PI, 0);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(0, -21, 13, 0.15 * Math.PI, 0.85 * Math.PI);
-    ctx.stroke();
-    ctx.fillStyle = '#f472b6';
-    ctx.beginPath();
-    ctx.arc(-5, -10, 4.5, 0, Math.PI);
-    ctx.fill();
-    ctx.stroke();
-  } else if (face === 'nerd_bundle' || face === 'nerd') {
-    ctx.beginPath();
-    ctx.moveTo(-21, -26); ctx.lineTo(21, -26);
-    ctx.stroke();
-    ctx.fillStyle = '#fff';
-    ctx.beginPath();
-    ctx.arc(-7, -26, 7.5, 0, Math.PI * 2);
-    ctx.arc(7, -26, 7.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(-7, -32); ctx.lineTo(-7, -20);
-    ctx.moveTo(7, -32); ctx.lineTo(7, -20);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(-11, -14); ctx.lineTo(11, -14);
-    ctx.stroke();
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(-5, -14, 10, 6);
-    ctx.strokeRect(-5, -14, 10, 6);
-    ctx.beginPath();
-    ctx.moveTo(0, -14); ctx.lineTo(0, -8);
-    ctx.stroke();
-  } else {
-    ctx.beginPath();
-    ctx.moveTo(-5, -35); ctx.lineTo(-5, -15);
-    ctx.moveTo(5, -35); ctx.lineTo(5, -15);
-    ctx.stroke();
-  }
-}
-
-function drawSantaHat(ctx) {
-  ctx.save();
-  ctx.strokeStyle = '#000';
-  ctx.lineWidth = 3.2;
-  ctx.lineJoin = 'round';
-
-  ctx.fillStyle = '#b91c1c';
-  ctx.beginPath();
-  ctx.moveTo(-19, -34);
-  ctx.quadraticCurveTo(-5, -56, 20, -36);
-  ctx.lineTo(19, -30);
-  ctx.quadraticCurveTo(-18, -42, -23, -16);
-  ctx.lineTo(-27, -18);
-  ctx.quadraticCurveTo(-26, -34, -19, -34);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = '#fff';
-  ctx.beginPath();
-  ctx.roundRect(-21, -39, 42, 11, 5);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.arc(-25, -12, 5.5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.restore();
-}
 function drawMonster(ctx, m, time) {
-  ctx.save();
-  ctx.translate(m.x, m.y);
-
-  if (m.fadeTimer > 0) {
-    ctx.globalAlpha = 0.25;
-  }
-
-  const sway = m.moving ? Math.sin(time * 12) * 0.1 : 0;
-  ctx.rotate(sway);
-
-  const variant = m.monsterId || 'stalker';
-  const bodyColor = variant === 'phantom' ? '#94a3b8' : variant === 'brute' ? '#451a03' : variant === 'frostbite' ? '#38bdf8' : '#575353';
-  const accentColor = variant === 'frostbite' ? '#e0f2fe' : '#6b0f0f';
-
-  ctx.lineWidth = 3.8;
-  ctx.strokeStyle = '#000';
-  ctx.lineJoin = 'round';
-
-  ctx.fillStyle = bodyColor;
-  ctx.fillRect(-13, 14, 12, 20);
-  ctx.strokeRect(-13, 14, 12, 20);
-  ctx.fillRect(1, 14, 12, 20);
-  ctx.strokeRect(1, 14, 12, 20);
-
-  ctx.fillStyle = accentColor;
-  ctx.fillRect(6, 24, 6, 9);
-
-  ctx.fillStyle = bodyColor;
-  ctx.beginPath();
-  ctx.roundRect(-16, -12, 32, 28, 5);
-  ctx.fill();
-  ctx.stroke();
-
-  if (variant === 'stalker') {
-    ctx.fillStyle = '#f9a8d4';
-    ctx.fillRect(-15, -7, 9, 15);
-  }
-  ctx.fillStyle = accentColor;
-  ctx.fillRect(3, 2, 11, 13);
-
-  const armSwing = m.moving ? Math.sin(time * 12) * 5 : 0;
-  ctx.strokeStyle = '#000';
-  ctx.lineWidth = 9;
-  ctx.beginPath();
-  ctx.moveTo(-15, -8);
-  ctx.quadraticCurveTo(-28, -2, -26, 16 + armSwing);
-  ctx.moveTo(15, -8);
-  ctx.quadraticCurveTo(28, -2, 26, 16 - armSwing);
-  ctx.stroke();
-
-  ctx.strokeStyle = bodyColor;
-  ctx.lineWidth = 4.5;
-  ctx.stroke();
-
-  ctx.fillStyle = accentColor;
-  ctx.beginPath();
-  ctx.arc(-26, 18 + armSwing, 7, 0, Math.PI * 2);
-  ctx.arc(26, 18 - armSwing, 7, 0, Math.PI * 2);
-  ctx.fill();
-
-  // V-Notched Head
-  ctx.fillStyle = bodyColor;
-  ctx.lineWidth = 3.8;
-  ctx.strokeStyle = '#000';
-  ctx.beginPath();
-  ctx.arc(0, -32, 24, 0.72 * Math.PI, 2.28 * Math.PI);
-  ctx.lineTo(0, -26);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = accentColor;
-  ctx.beginPath();
-  ctx.moveTo(-12, -48);
-  ctx.lineTo(0, -25);
-  ctx.lineTo(12, -48);
-  ctx.lineTo(4, -22);
-  ctx.lineTo(-4, -22);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = '#fff';
-  ctx.beginPath();
-  ctx.ellipse(-10, -30, 3.5, 6, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = '#000';
-  ctx.beginPath();
-  ctx.ellipse(10, -30, 3, 6, 0, 0, Math.PI * 2);
-  ctx.fill();
-
+  ctx.save(); ctx.translate(m.x, m.y);
+  if (m.fadeTimer > 0) ctx.globalAlpha = 0.25;
+  if (m.moving) ctx.rotate(Math.sin(time * 12) * 0.1);
+  const v = m.monsterId || 'stalker';
+  const bc = v === 'phantom' ? '#94a3b8' : v === 'brute' ? '#451a03' : v === 'frostbite' ? '#38bdf8' : '#575353';
+  const ac = v === 'frostbite' ? '#e0f2fe' : '#6b0f0f';
+  ctx.lineWidth = 3.8; ctx.strokeStyle = '#000'; ctx.lineJoin = 'round';
+  ctx.fillStyle = bc;
+  ctx.fillRect(-13, 14, 12, 20); ctx.strokeRect(-13, 14, 12, 20);
+  ctx.fillRect(1, 14, 12, 20); ctx.strokeRect(1, 14, 12, 20);
+  ctx.fillStyle = ac; ctx.fillRect(6, 24, 6, 9);
+  ctx.fillStyle = bc; ctx.beginPath(); ctx.roundRect(-16, -12, 32, 28, 5); ctx.fill(); ctx.stroke();
+  if (v === 'stalker') { ctx.fillStyle = '#f9a8d4'; ctx.fillRect(-15, -7, 9, 15); }
+  ctx.fillStyle = ac; ctx.fillRect(3, 2, 11, 13);
+  const sw = m.moving ? Math.sin(time * 12) * 5 : 0;
+  ctx.strokeStyle = '#000'; ctx.lineWidth = 9;
+  ctx.beginPath(); ctx.moveTo(-15, -8); ctx.quadraticCurveTo(-28, -2, -26, 16 + sw);
+  ctx.moveTo(15, -8); ctx.quadraticCurveTo(28, -2, 26, 16 - sw); ctx.stroke();
+  ctx.strokeStyle = bc; ctx.lineWidth = 4.5; ctx.stroke();
+  ctx.fillStyle = ac; ctx.beginPath(); ctx.arc(-26, 18 + sw, 7, 0, Math.PI * 2); ctx.arc(26, 18 - sw, 7, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = bc; ctx.lineWidth = 3.8; ctx.strokeStyle = '#000';
+  ctx.beginPath(); ctx.arc(0, -32, 24, 0.72 * Math.PI, 2.28 * Math.PI); ctx.lineTo(0, -26); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = ac; ctx.beginPath(); ctx.moveTo(-12, -48); ctx.lineTo(0, -25); ctx.lineTo(12, -48); ctx.lineTo(4, -22); ctx.lineTo(-4, -22); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(-10, -30, 3.5, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(10, -30, 3, 6, 0, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
-
-  ctx.fillStyle = '#f87171';
-  ctx.font = 'bold 13px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(m.name || 'MONSTER', m.x, m.y - 62);
+  ctx.fillStyle = '#f87171'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(m.name || 'MONSTER', m.x, m.y - 62);
 }
 
 function drawMapAndProps(ctx, mapState) {
   const { cfg, walls, props, generators } = mapState;
-
-  ctx.fillStyle = cfg.bg;
-  ctx.fillRect(0, 0, cfg.width, cfg.height);
-
-  ctx.strokeStyle = cfg.grid;
-  ctx.lineWidth = 2;
-  for (let x = 0; x < cfg.width; x += 80) {
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, cfg.height);
-    ctx.stroke();
-  }
-  for (let y = 0; y < cfg.height; y += 80) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(cfg.width, y);
-    ctx.stroke();
-  }
-
-  ctx.fillStyle = cfg.wallColor;
-  ctx.strokeStyle = '#000';
-  ctx.lineWidth = 4;
-  walls.forEach(w => {
-    ctx.fillRect(w.x, w.y, w.w, w.h);
-    ctx.strokeRect(w.x, w.y, w.w, w.h);
-  });
-
+  ctx.fillStyle = cfg.bg; ctx.fillRect(0, 0, cfg.width, cfg.height);
+  ctx.strokeStyle = cfg.grid; ctx.lineWidth = 2;
+  for (let x = 0; x < cfg.width; x += 80) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, cfg.height); ctx.stroke(); }
+  for (let y = 0; y < cfg.height; y += 80) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cfg.width, y); ctx.stroke(); }
+  ctx.fillStyle = cfg.wallColor; ctx.strokeStyle = '#000'; ctx.lineWidth = 4;
+  walls.forEach(w => { ctx.fillRect(w.x, w.y, w.w, w.h); ctx.strokeRect(w.x, w.y, w.w, w.h); });
   props.forEach(p => {
-    ctx.save();
-    ctx.translate(p.x + p.w / 2, p.y + p.h / 2);
-    ctx.strokeStyle = '#000';
-    ctx.lineWidth = 3;
-
-    if (p.type === 'tree') {
-      ctx.fillStyle = '#14532d';
-      ctx.beginPath();
-      ctx.arc(0, 0, 28, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    } else if (p.type === 'locker') {
-      ctx.fillStyle = '#2563eb';
-      ctx.fillRect(-26, -24, 52, 48);
-      ctx.strokeRect(-26, -24, 52, 48);
-    } else if (p.type === 'counter') {
-      ctx.fillStyle = '#a855f7';
-      ctx.fillRect(-26, -22, 52, 44);
-      ctx.strokeRect(-26, -22, 52, 44);
-    } else if (p.type === 'candycane') {
-      ctx.fillStyle = '#fff';
-      ctx.beginPath();
-      ctx.arc(0, 0, 22, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#dc2626';
-      ctx.beginPath();
-      ctx.arc(0, 0, 12, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (p.type === 'rock') {
-      ctx.fillStyle = '#57534e';
-      ctx.beginPath();
-      ctx.arc(0, 0, 26, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    } else if (p.type === 'pod') {
-      ctx.fillStyle = '#065f46';
-      ctx.beginPath();
-      ctx.arc(0, 0, 25, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#34d399';
-      ctx.beginPath();
-      ctx.arc(0, 0, 16, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (p.type === 'palm') {
-      ctx.fillStyle = '#eab308';
-      ctx.beginPath();
-      ctx.arc(0, 0, 18, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#16a34a';
-      ctx.beginPath();
-      ctx.arc(0, -8, 22, 0, Math.PI);
-      ctx.fill();
-    }
+    ctx.save(); ctx.translate(p.x + p.w / 2, p.y + p.h / 2); ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
+    if (p.type === 'tree') { ctx.fillStyle = '#14532d'; ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+    else if (p.type === 'locker') { ctx.fillStyle = '#2563eb'; ctx.fillRect(-26, -24, 52, 48); ctx.strokeRect(-26, -24, 52, 48); }
+    else if (p.type === 'counter') { ctx.fillStyle = '#a855f7'; ctx.fillRect(-26, -22, 52, 44); ctx.strokeRect(-26, -22, 52, 44); }
+    else if (p.type === 'candycane') { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill(); }
+    else if (p.type === 'rock') { ctx.fillStyle = '#57534e'; ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+    else if (p.type === 'pod') { ctx.fillStyle = '#065f46'; ctx.beginPath(); ctx.arc(0, 0, 25, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#34d399'; ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.fill(); }
+    else if (p.type === 'palm') { ctx.fillStyle = '#eab308'; ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#16a34a'; ctx.beginPath(); ctx.arc(0, -8, 22, 0, Math.PI); ctx.fill(); }
     ctx.restore();
   });
-
   generators.forEach(g => {
-    ctx.save();
-    ctx.translate(g.x, g.y);
-    ctx.fillStyle = g.done ? '#16a34a' : '#ca8a04';
-    ctx.strokeStyle = '#000';
-    ctx.lineWidth = 3.5;
-    ctx.fillRect(-24, -20, 48, 40);
-    ctx.strokeRect(-24, -20, 48, 40);
-
-    if (!g.done && g.progress > 0) {
-      ctx.fillStyle = '#000';
-      ctx.fillRect(-26, -34, 52, 8);
-      ctx.fillStyle = '#facc15';
-      ctx.fillRect(-25, -33, 50 * (g.progress / 100), 6);
-    }
-    ctx.fillStyle = '#fff';
-    ctx.font = 'bold 11px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(g.done ? 'FIXED' : 'GEN', 0, 4);
-    ctx.restore();
+    ctx.save(); ctx.translate(g.x, g.y); ctx.fillStyle = g.done ? '#16a34a' : '#ca8a04'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3.5;
+    ctx.fillRect(-24, -20, 48, 40); ctx.strokeRect(-24, -20, 48, 40);
+    if (!g.done && g.progress > 0) { ctx.fillStyle = '#000'; ctx.fillRect(-26, -34, 52, 8); ctx.fillStyle = '#facc15'; ctx.fillRect(-25, -33, 50 * (g.progress / 100), 6); }
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(g.done ? 'FIXED' : 'GEN', 0, 4); ctx.restore();
   });
 }
-const NetManager = {
-  peer: null,
-  isHost: false,
-  roomCode: '',
-  connections: {},
-  hostConn: null,
-  mqttClient: null,
-  publicServers: {},
-  heartbeatTimer: null,
-  onLobbyUpdate: null,
-  onMatchStart: null,
-  onGameState: null,
-  onClientInput: null,
 
-  initServerList(renderCallback) {
+const NetManager = {
+  peer: null, isHost: false, roomCode: '', connections: {}, hostConn: null, mqttClient: null, publicServers: {}, heartbeatTimer: null,
+  initServerList(cb) {
     try {
       this.mqttClient = mqtt.connect('wss://broker.emqx.io:8084/mqtt');
-      this.mqttClient.on('connect', () => {
-        this.mqttClient.subscribe('btm_waddles_servers_v1/+');
+      this.mqttClient.on('connect', () => this.mqttClient.subscribe('btm_waddles_servers_v1/+'));
+      this.mqttClient.on('message', (topic, msg) => {
+        const code = topic.split('/')[1], raw = msg.toString();
+        if (!raw) delete this.publicServers[code];
+        else { try { const info = JSON.parse(raw); info.lastSeen = Date.now(); this.publicServers[code] = info; } catch (e) {} }
+        if (cb) cb(this.getActiveServers());
       });
-      this.mqttClient.on('message', (topic, message) => {
-        const code = topic.split('/')[1];
-        const raw = message.toString();
-        if (!raw) {
-          delete this.publicServers[code];
-        } else {
-          try {
-            const info = JSON.parse(raw);
-            info.lastSeen = Date.now();
-            this.publicServers[code] = info;
-          } catch (e) {}
-        }
-        if (renderCallback) renderCallback(this.getActiveServers());
-      });
-
       setInterval(() => {
-        const now = Date.now();
-        let changed = false;
-        for (const code in this.publicServers) {
-          if (now - this.publicServers[code].lastSeen > 8000) {
-            delete this.publicServers[code];
-            changed = true;
-          }
-        }
-        if (changed && renderCallback) renderCallback(this.getActiveServers());
+        const now = Date.now(); let ch = false;
+        for (const c in this.publicServers) if (now - this.publicServers[c].lastSeen > 8000) { delete this.publicServers[c]; ch = true; }
+        if (ch && cb) cb(this.getActiveServers());
       }, 3000);
-    } catch (err) {
-      console.warn('Public server list offline:', err);
-    }
+    } catch (e) {}
   },
-
-  getActiveServers() {
-    return Object.values(this.publicServers).filter(s => !s.inProgress);
-  },
-
-  hostRoom(code, localPlayer, onSuccess, onError) {
-    this.cleanup();
-    this.isHost = true;
-    this.roomCode = code;
-    const peerId = 'btm-waddles-room-' + code;
-
-    this.peer = new Peer(peerId);
-    this.peer.on('open', () => {
-      this.startAdvertising(localPlayer);
-      if (onSuccess) onSuccess();
-    });
-
-    this.peer.on('error', (err) => {
-      if (err.type === 'unavailable-id') {
-        if (onError) onError('Code ' + code + ' is already hosted! Click Join instead.');
-      } else {
-        if (onError) onError('Host error: ' + err.type);
-      }
-    });
-
-    this.peer.on('connection', (conn) => {
-      conn.on('data', (data) => {
-        if (data.type === 'join_info') {
-          this.connections[conn.peer] = { conn, player: data.player };
-          if (this.onLobbyUpdate) this.onLobbyUpdate(this.getLobbyPlayers(localPlayer));
-          this.broadcastLobby(localPlayer);
-        } else if (data.type === 'role_change') {
-          if (this.connections[conn.peer]) {
-            this.connections[conn.peer].player.rolePref = data.rolePref;
-            if (this.onLobbyUpdate) this.onLobbyUpdate(this.getLobbyPlayers(localPlayer));
-            this.broadcastLobby(localPlayer);
-          }
-        } else if (data.type === 'input' && this.onClientInput) {
-          this.onClientInput(conn.peer, data.input);
-        }
+  getActiveServers() { return Object.values(this.publicServers).filter(s => !s.inProgress); },
+  hostRoom(code, lp, ok, err) {
+    this.cleanup(); this.isHost = true; this.roomCode = code;
+    this.peer = new Peer('btm-waddles-room-' + code);
+    this.peer.on('open', () => { this.startAdvertising(lp); if (ok) ok(); });
+    this.peer.on('error', e => { if (err) err(e.type === 'unavailable-id' ? 'Code ' + code + ' is taken! Click Join.' : 'Error: ' + e.type); });
+    this.peer.on('connection', conn => {
+      conn.on('data', d => {
+        if (d.type === 'join_info') { this.connections[conn.peer] = { conn, player: d.player }; renderLobbyPlayers(this.getLobbyPlayers(lp)); this.broadcastLobby(lp); }
+        else if (d.type === 'role_change' && this.connections[conn.peer]) { this.connections[conn.peer].player.rolePref = d.rolePref; renderLobbyPlayers(this.getLobbyPlayers(lp)); this.broadcastLobby(lp); }
+        else if (d.type === 'input') Match.remoteInputs[conn.peer] = d.input;
       });
-
-      conn.on('close', () => {
-        delete this.connections[conn.peer];
-        if (this.onLobbyUpdate) this.onLobbyUpdate(this.getLobbyPlayers(localPlayer));
-        this.broadcastLobby(localPlayer);
-      });
+      conn.on('close', () => { delete this.connections[conn.peer]; renderLobbyPlayers(this.getLobbyPlayers(lp)); this.broadcastLobby(lp); });
     });
   },
-
-  joinRoom(code, localPlayer, onSuccess, onError) {
-    this.cleanup();
-    this.isHost = false;
-    this.roomCode = code;
-    const targetId = 'btm-waddles-room-' + code;
-
+  joinRoom(code, lp, ok, err) {
+    this.cleanup(); this.isHost = false; this.roomCode = code;
     this.peer = new Peer();
     this.peer.on('open', () => {
-      const conn = this.peer.connect(targetId);
-      this.hostConn = conn;
-
-      conn.on('open', () => {
-        conn.send({ type: 'join_info', player: localPlayer });
-        if (onSuccess) onSuccess();
+      const conn = this.peer.connect('btm-waddles-room-' + code); this.hostConn = conn;
+      conn.on('open', () => { conn.send({ type: 'join_info', player: lp }); if (ok) ok(); });
+      conn.on('data', d => {
+        if (d.type === 'lobby_state') renderLobbyPlayers(d.players, d.mapKey);
+        else if (d.type === 'start_match') { Match.active = true; Match.isSolo = false; Match.localId = this.peer.id; Match.mapState = generateMapLayout(d.payload.mapKey); Match.entities = d.payload.entities; Match.timer = 180; Match.lastTime = performance.now(); document.getElementById('gameover-overlay').classList.add('hidden'); showScreen('game-screen'); requestAnimationFrame(gameLoop); }
+        else if (d.type === 'game_state' && !this.isHost) { Match.entities = d.state.entities; Match.timer = d.state.timer; Match.mapState.generators = d.state.generators; if (d.state.gameOver) triggerGameOver(d.state.gameOver.title, d.state.gameOver.reason, d.state.gameOver.survivorsWon); }
       });
-
-      conn.on('data', (data) => {
-        if (data.type === 'lobby_state' && this.onLobbyUpdate) {
-          this.onLobbyUpdate(data.players, data.mapKey);
-        } else if (data.type === 'start_match' && this.onMatchStart) {
-          this.onMatchStart(data.payload);
-        } else if (data.type === 'game_state' && this.onGameState) {
-          this.onGameState(data.state);
-        }
-      });
-
-      conn.on('close', () => {
-        alert('Disconnected from host.');
-        location.reload();
-      });
+      conn.on('close', () => { alert('Disconnected.'); location.reload(); });
     });
-
-    this.peer.on('error', () => {
-      if (onError) onError('Could not find server ' + code + '. Press Host Server to create it!');
-    });
+    this.peer.on('error', () => { if (err) err('Server ' + code + ' not found. Press Host Server!'); });
   },
-
-  getLobbyPlayers(hostPlayer) {
-    const list = [{ id: 'host', ...hostPlayer }];
-    for (const id in this.connections) {
-      list.push({ id, ...this.connections[id].player });
-    }
-    return list;
-  },
-
-  broadcastLobby(hostPlayer, mapKey = 'forest') {
-    if (!this.isHost) return;
-    const players = this.getLobbyPlayers(hostPlayer);
-    for (const id in this.connections) {
-      this.connections[id].conn.send({ type: 'lobby_state', players, mapKey });
-    }
-  },
-
-  broadcastStartMatch(payload) {
-    if (!this.isHost) return;
+  getLobbyPlayers(hp) { const l = [{ id: 'host', ...hp }]; for (const id in this.connections) l.push({ id, ...this.connections[id].player }); return l; },
+  broadcastLobby(hp, mk = 'forest') { if (!this.isHost) return; const players = this.getLobbyPlayers(hp); for (const id in this.connections) this.connections[id].conn.send({ type: 'lobby_state', players, mapKey: mk }); },
+  broadcastStartMatch(payload) { if (!this.isHost) return; this.stopAdvertising(); for (const id in this.connections) this.connections[id].conn.send({ type: 'start_match', payload }); },
+  broadcastGameState(state) { if (!this.isHost) return; for (const id in this.connections) this.connections[id].conn.send({ type: 'game_state', state }); },
+  sendToHost(msg) { if (!this.isHost && this.hostConn && this.hostConn.open) this.hostConn.send(msg); },
+  startAdvertising(hp) {
     this.stopAdvertising();
-    for (const id in this.connections) {
-      this.connections[id].conn.send({ type: 'start_match', payload });
-    }
+    const pub = () => { if (this.mqttClient && this.mqttClient.connected && this.isHost) this.mqttClient.publish('btm_waddles_servers_v1/' + this.roomCode, JSON.stringify({ code: this.roomCode, hostName: hp.name, players: 1 + Object.keys(this.connections).length, inProgress: false })); };
+    pub(); this.heartbeatTimer = setInterval(pub, 3000);
   },
-
-  broadcastGameState(state) {
-    if (!this.isHost) return;
-    for (const id in this.connections) {
-      this.connections[id].conn.send({ type: 'game_state', state });
-    }
-  },
-
-  sendToHost(msg) {
-    if (!this.isHost && this.hostConn && this.hostConn.open) {
-      this.hostConn.send(msg);
-    }
-  },
-
-  startAdvertising(hostPlayer) {
-    this.stopAdvertising();
-    const publish = () => {
-      if (this.mqttClient && this.mqttClient.connected && this.isHost) {
-        const count = 1 + Object.keys(this.connections).length;
-        this.mqttClient.publish(
-          'btm_waddles_servers_v1/' + this.roomCode,
-          JSON.stringify({ code: this.roomCode, hostName: hostPlayer.name, players: count, inProgress: false })
-        );
-      }
-    };
-    publish();
-    this.heartbeatTimer = setInterval(publish, 3000);
-  },
-
-  stopAdvertising() {
-    if (this.heartbeatTimer) {
-      clearInterval(this.heartbeatTimer);
-      this.heartbeatTimer = null;
-    }
-    if (this.mqttClient && this.mqttClient.connected && this.roomCode) {
-      this.mqttClient.publish('btm_waddles_servers_v1/' + this.roomCode, '');
-    }
-  },
-
-  cleanup() {
-    this.stopAdvertising();
-    if (this.peer) {
-      this.peer.destroy();
-      this.peer = null;
-    }
-    this.connections = {};
-    this.hostConn = null;
-  }
+  stopAdvertising() { if (this.heartbeatTimer) { clearInterval(this.heartbeatTimer); this.heartbeatTimer = null; } if (this.mqttClient && this.mqttClient.connected && this.roomCode) this.mqttClient.publish('btm_waddles_servers_v1/' + this.roomCode, ''); },
+  cleanup() { this.stopAdvertising(); if (this.peer) { this.peer.destroy(); this.peer = null; } this.connections = {}; this.hostConn = null; }
 };
 const SaveData = {
   coins: 0,
   unlocked: ['default', 'none', 'perk_none', 'stalker'],
-  equipped: {
-    face: 'default',
-    hat: 'none',
-    ability: 'none',
-    perk: 'perk_none',
-    monster: 'stalker',
-    skinColor: '#e0bfa0',
-    shirtColor: '#3d7a37',
-    pantsColor: '#8fb8e3',
-    name: 'Player'
-  },
-
-  load() {
-    try {
-      const raw = localStorage.getItem('shadows_waddles_save_v1');
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        this.coins = parsed.coins || 0;
-        this.unlocked = parsed.unlocked || this.unlocked;
-        this.equipped = { ...this.equipped, ...(parsed.equipped || {}) };
-      }
-    } catch (e) {}
-  },
-
-  save() {
-    try {
-      localStorage.setItem('shadows_waddles_save_v1', JSON.stringify({
-        coins: this.coins,
-        unlocked: this.unlocked,
-        equipped: this.equipped
-      }));
-    } catch (e) {}
-  }
+  equipped: { face: 'default', hat: 'none', ability: 'none', perk: 'perk_none', monster: 'stalker', skinColor: '#e0bfa0', shirtColor: '#3d7a37', pantsColor: '#8fb8e3', name: 'Player' },
+  load() { try { const r = localStorage.getItem('shadows_waddles_save_v1'); if (r) { const p = JSON.parse(r); this.coins = p.coins || 0; this.unlocked = p.unlocked || this.unlocked; this.equipped = { ...this.equipped, ...(p.equipped || {}) }; } } catch (e) {} },
+  save() { try { localStorage.setItem('shadows_waddles_save_v1', JSON.stringify({ coins: this.coins, unlocked: this.unlocked, equipped: this.equipped })); } catch (e) {} }
 };
-
 SaveData.load();
 
-function showScreen(id) {
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-  document.getElementById(id).classList.add('active');
-}
+function showScreen(id) { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); document.getElementById(id).classList.add('active'); }
 
 function updateMenuUI() {
   document.getElementById('coin-count').textContent = SaveData.coins;
   document.getElementById('shop-coin-count').textContent = SaveData.coins;
-
-  const findName = (id) => {
-    for (const cat of Object.values(GAME_DATA.shop)) {
-      const item = cat.find(i => i.id === id);
-      if (item) return item.name;
-    }
-    return 'None';
-  };
-
+  const findName = (id) => { for (const cat of Object.values(GAME_DATA.shop)) { const item = cat.find(i => i.id === id); if (item) return item.name; } return 'None'; };
   document.getElementById('equipped-face-label').textContent = findName(SaveData.equipped.face);
   document.getElementById('equipped-hat-label').textContent = SaveData.equipped.hat === 'santa_hat' ? 'Santa Hat' : 'None';
   document.getElementById('equipped-ability-label').textContent = findName(SaveData.equipped.ability);
   document.getElementById('equipped-perk-label').textContent = findName(SaveData.equipped.perk);
   document.getElementById('equipped-monster-label').textContent = findName(SaveData.equipped.monster);
-
   document.getElementById('skin-color').value = SaveData.equipped.skinColor;
   document.getElementById('shirt-color').value = SaveData.equipped.shirtColor;
   document.getElementById('pants-color').value = SaveData.equipped.pantsColor;
@@ -1416,18 +488,7 @@ function renderPreview() {
   if (canvas && document.getElementById('menu-screen').classList.contains('active')) {
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    drawSurvivor(ctx, {
-      x: 100,
-      y: 135,
-      moving: true,
-      skinColor: SaveData.equipped.skinColor,
-      shirtColor: SaveData.equipped.shirtColor,
-      pantsColor: SaveData.equipped.pantsColor,
-      face: SaveData.equipped.face,
-      hat: SaveData.equipped.hat,
-      name: SaveData.equipped.name,
-      isLocalOrTeammate: true
-    }, previewTime);
+    drawSurvivor(ctx, { x: 100, y: 135, moving: true, skinColor: SaveData.equipped.skinColor, shirtColor: SaveData.equipped.shirtColor, pantsColor: SaveData.equipped.pantsColor, face: SaveData.equipped.face, hat: SaveData.equipped.hat, name: SaveData.equipped.name, isLocalOrTeammate: true }, previewTime);
   }
   requestAnimationFrame(renderPreview);
 }
@@ -1435,151 +496,81 @@ function renderPreview() {
 ['skin-color', 'shirt-color', 'pants-color'].forEach(id => {
   document.getElementById(id).addEventListener('input', (e) => {
     const key = id === 'skin-color' ? 'skinColor' : id === 'shirt-color' ? 'shirtColor' : 'pantsColor';
-    SaveData.equipped[key] = e.target.value;
-    SaveData.save();
+    SaveData.equipped[key] = e.target.value; SaveData.save();
   });
 });
-
-document.getElementById('player-name').addEventListener('input', (e) => {
-  SaveData.equipped.name = e.target.value.trim() || 'Player';
-  SaveData.save();
-});
+document.getElementById('player-name').addEventListener('input', (e) => { SaveData.equipped.name = e.target.value.trim() || 'Player'; SaveData.save(); });
 
 let currentShopTab = 'faces';
 function renderShop() {
   updateMenuUI();
   const grid = document.getElementById('shop-items-grid');
   grid.innerHTML = '';
-  const items = GAME_DATA.shop[currentShopTab] || [];
-
-  items.forEach(item => {
+  (GAME_DATA.shop[currentShopTab] || []).forEach(item => {
     const owned = SaveData.unlocked.includes(item.id) || (item.bundleId && SaveData.unlocked.includes(item.bundleId));
     const isEquipped = Object.values(SaveData.equipped).includes(item.id);
-
     const card = document.createElement('div');
     card.className = 'shop-card' + (item.limited ? ' limited' : '');
-    card.innerHTML = `
-      <div>
-        <h3>${item.name}</h3>
-        <p>${item.desc}</p>
-      </div>
-      <button class="btn ${isEquipped ? 'secondary' : owned ? 'primary' : ''}">
-        ${isEquipped ? 'Equipped' : owned ? 'Equip' : (item.price === 0 ? 'Claim Free!' : 'Buy — ' + item.price + ' 🪙')}
-      </button>
-    `;
-
+    card.innerHTML = `<div><h3>${item.name}</h3><p>${item.desc}</p></div><button class="btn ${isEquipped ? 'secondary' : owned ? 'primary' : ''}">${isEquipped ? 'Equipped' : owned ? 'Equip' : (item.price === 0 ? 'Claim Free!' : 'Buy — ' + item.price + ' 🪙')}</button>`;
     card.querySelector('button').addEventListener('click', () => {
       if (!owned) {
-        if (SaveData.coins < item.price) {
-          alert('Not enough coins!');
-          return;
-        }
-        SaveData.coins -= item.price;
-        SaveData.unlocked.push(item.id);
-        if (item.id === 'nerd_bundle') {
-          SaveData.unlocked.push('apple');
-        }
+        if (SaveData.coins < item.price) { alert('Not enough coins!'); return; }
+        SaveData.coins -= item.price; SaveData.unlocked.push(item.id);
+        if (item.id === 'nerd_bundle') SaveData.unlocked.push('apple');
       }
-
       if (item.slot === 'face') SaveData.equipped.face = item.id;
-      else if (item.slot === 'bundle') {
-        SaveData.equipped.face = 'nerd_bundle';
-        SaveData.equipped.ability = 'apple';
-      } else if (item.slot === 'hat') {
-        SaveData.equipped.hat = SaveData.equipped.hat === 'santa_hat' ? 'none' : 'santa_hat';
-      } else if (item.slot === 'ability') SaveData.equipped.ability = item.id;
+      else if (item.slot === 'bundle') { SaveData.equipped.face = 'nerd_bundle'; SaveData.equipped.ability = 'apple'; }
+      else if (item.slot === 'hat') SaveData.equipped.hat = SaveData.equipped.hat === 'santa_hat' ? 'none' : 'santa_hat';
+      else if (item.slot === 'ability') SaveData.equipped.ability = item.id;
       else if (item.slot === 'perk') SaveData.equipped.perk = item.id;
       else if (item.slot === 'monster') SaveData.equipped.monster = item.id;
-
-      SaveData.save();
-      renderShop();
+      SaveData.save(); renderShop();
     });
-
     grid.appendChild(card);
   });
 }
 
-document.getElementById('open-shop-btn').addEventListener('click', () => {
-  renderShop();
-  showScreen('shop-screen');
-});
-document.getElementById('close-shop-btn').addEventListener('click', () => {
-  updateMenuUI();
-  showScreen('menu-screen');
-});
+document.getElementById('open-shop-btn').addEventListener('click', () => { renderShop(); showScreen('shop-screen'); });
+document.getElementById('close-shop-btn').addEventListener('click', () => { updateMenuUI(); showScreen('menu-screen'); });
 document.querySelectorAll('.tab-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    currentShopTab = btn.dataset.tab;
-    renderShop();
+    btn.classList.add('active'); currentShopTab = btn.dataset.tab; renderShop();
   });
 });
 
 function renderServerList(servers) {
   const listEl = document.getElementById('server-list');
-  if (!servers || servers.length === 0) {
-    listEl.innerHTML = '<div class="empty-msg">No public lobbies active right now. Host one with a 4-digit code!</div>';
-    return;
-  }
+  if (!servers || servers.length === 0) { listEl.innerHTML = '<div class="empty-msg">No public lobbies active right now. Host one with a 4-digit code!</div>'; return; }
   listEl.innerHTML = '';
   servers.forEach(srv => {
     const row = document.createElement('div');
     row.className = 'server-item';
-    row.innerHTML = `
-      <div>
-        <strong>Room #${srv.code}</strong> — Host: ${srv.hostName} (${srv.players} players)
-      </div>
-      <button class="btn primary small">Join</button>
-    `;
-    row.querySelector('button').addEventListener('click', () => {
-      document.getElementById('room-code-input').value = srv.code;
-      document.getElementById('join-btn').click();
-    });
+    row.innerHTML = `<div><strong>Room #${srv.code}</strong> — Host: ${srv.hostName} (${srv.players} players)</div><button class="btn primary small">Join</button>`;
+    row.querySelector('button').addEventListener('click', () => { document.getElementById('room-code-input').value = srv.code; document.getElementById('join-btn').click(); });
     listEl.appendChild(row);
   });
 }
-
 NetManager.initServerList(renderServerList);
 document.getElementById('refresh-servers-btn').addEventListener('click', () => renderServerList(NetManager.getActiveServers()));
-
 function getLocalPlayerProfile() {
-  return {
-    name: SaveData.equipped.name || 'Player',
-    skinColor: SaveData.equipped.skinColor,
-    shirtColor: SaveData.equipped.shirtColor,
-    pantsColor: SaveData.equipped.pantsColor,
-    face: SaveData.equipped.face,
-    hat: SaveData.equipped.hat,
-    ability: SaveData.equipped.ability,
-    perk: SaveData.equipped.perk,
-    monster: SaveData.equipped.monster,
-    rolePref: document.getElementById('lobby-role-select').value || 'auto'
-  };
+  return { name: SaveData.equipped.name || 'Player', skinColor: SaveData.equipped.skinColor, shirtColor: SaveData.equipped.shirtColor, pantsColor: SaveData.equipped.pantsColor, face: SaveData.equipped.face, hat: SaveData.equipped.hat, ability: SaveData.equipped.ability, perk: SaveData.equipped.perk, monster: SaveData.equipped.monster, rolePref: document.getElementById('lobby-role-select').value || 'auto' };
 }
 
 function renderLobbyPlayers(players, mapKey) {
   const container = document.getElementById('lobby-players');
   container.innerHTML = '';
   players.forEach(p => {
-    const row = document.createElement('div');
-    row.className = 'player-row';
+    const row = document.createElement('div'); row.className = 'player-row';
     row.innerHTML = `<span><strong>${p.name}</strong></span><span>Pref: ${p.rolePref.toUpperCase()}</span>`;
     container.appendChild(row);
   });
-  if (mapKey && !NetManager.isHost) {
-    document.getElementById('lobby-map-select').value = mapKey;
-  }
+  if (mapKey && !NetManager.isHost) document.getElementById('lobby-map-select').value = mapKey;
 }
-
-NetManager.onLobbyUpdate = renderLobbyPlayers;
 
 document.getElementById('host-btn').addEventListener('click', () => {
   const code = document.getElementById('room-code-input').value.trim();
-  if (!/^\d{4}$/.test(code)) {
-    document.getElementById('network-status').textContent = 'Please enter a valid 4-digit code (e.g. 1234).';
-    return;
-  }
+  if (!/^\d{4}$/.test(code)) { document.getElementById('network-status').textContent = 'Enter a valid 4-digit code (e.g. 1234).'; return; }
   document.getElementById('network-status').textContent = 'Hosting room ' + code + '...';
   const profile = getLocalPlayerProfile();
   NetManager.hostRoom(code, profile, () => {
@@ -1588,17 +579,12 @@ document.getElementById('host-btn').addEventListener('click', () => {
     document.getElementById('start-match-btn').style.display = 'block';
     renderLobbyPlayers(NetManager.getLobbyPlayers(profile));
     showScreen('lobby-screen');
-  }, (errMsg) => {
-    document.getElementById('network-status').textContent = errMsg;
-  });
+  }, (errMsg) => { document.getElementById('network-status').textContent = errMsg; });
 });
 
 document.getElementById('join-btn').addEventListener('click', () => {
   const code = document.getElementById('room-code-input').value.trim();
-  if (!/^\d{4}$/.test(code)) {
-    document.getElementById('network-status').textContent = 'Please enter a valid 4-digit code (e.g. 1234).';
-    return;
-  }
+  if (!/^\d{4}$/.test(code)) { document.getElementById('network-status').textContent = 'Enter a valid 4-digit code (e.g. 1234).'; return; }
   document.getElementById('network-status').textContent = 'Joining room ' + code + '...';
   const profile = getLocalPlayerProfile();
   NetManager.joinRoom(code, profile, () => {
@@ -1606,128 +592,46 @@ document.getElementById('join-btn').addEventListener('click', () => {
     document.getElementById('lobby-map-select').disabled = true;
     document.getElementById('start-match-btn').style.display = 'none';
     showScreen('lobby-screen');
-  }, (errMsg) => {
-    document.getElementById('network-status').textContent = errMsg;
-  });
+  }, (errMsg) => { document.getElementById('network-status').textContent = errMsg; });
 });
 
 document.getElementById('lobby-role-select').addEventListener('change', (e) => {
   const profile = getLocalPlayerProfile();
-  if (NetManager.isHost) {
-    renderLobbyPlayers(NetManager.getLobbyPlayers(profile), document.getElementById('lobby-map-select').value);
-NetManager.broadcastLobby(profile, document.getElementById('lobby-map-select').value);
-} else {
-NetManager.sendToHost({ type: 'role_change', rolePref: e.target.value });
-}
+  if (NetManager.isHost) { renderLobbyPlayers(NetManager.getLobbyPlayers(profile), document.getElementById('lobby-map-select').value); NetManager.broadcastLobby(profile, document.getElementById('lobby-map-select').value); }
+  else NetManager.sendToHost({ type: 'role_change', rolePref: e.target.value });
 });
-document.getElementById('lobby-map-select').addEventListener('change', (e) => {
-if (NetManager.isHost) {
-NetManager.broadcastLobby(getLocalPlayerProfile(), e.target.value);
-}
-});
-document.getElementById('leave-lobby-btn').addEventListener('click', () => {
-NetManager.cleanup();
-showScreen('menu-screen');
-});
-updateMenuUI();
-renderPreview();
-        
----
+document.getElementById('lobby-map-select').addEventListener('change', (e) => { if (NetManager.isHost) NetManager.broadcastLobby(getLocalPlayerProfile(), e.target.value); });
+document.getElementById('leave-lobby-btn').addEventListener('click', () => { NetManager.cleanup(); showScreen('menu-screen'); });
 
-### File 6B: `game-setup.js`
-Create `game-setup.js` and paste this entire box into it:
-
-```javascript
-const Match = {
-  active: false,
-  isSolo: false,
-  localId: 'host',
-  mapState: null,
-  entities: new Array(),
-  timer: 180,
-  keys: {},
-  remoteInputs: {},
-  lastTime: 0
-};
+const Match = { active: false, isSolo: false, localId: 'host', mapState: null, entities: new Array(), timer: 180, keys: {}, remoteInputs: {}, lastTime: 0 };
 
 window.addEventListener('keydown', (e) => { Match.keys[e.code] = true; });
 window.addEventListener('keyup', (e) => { Match.keys[e.code] = false; });
 
 function collidesWithMap(x, y, radius, mapState) {
-  for (const w of mapState.walls) {
-    if (x + radius > w.x && x - radius < w.x + w.w && y + radius > w.y && y - radius < w.y + w.h) return true;
-  }
-  for (const p of mapState.props) {
-    if (x + radius > p.x && x - radius < p.x + p.w && y + radius > p.y && y - radius < p.y + p.h) return true;
-  }
+  for (const w of mapState.walls) if (x + radius > w.x && x - radius < w.x + w.w && y + radius > w.y && y - radius < w.y + w.h) return true;
+  for (const p of mapState.props) if (x + radius > p.x && x - radius < p.x + p.w && y + radius > p.y && y - radius < p.y + p.h) return true;
   return false;
 }
 
 function buildEntities(participants) {
-  const spawns = [
-    { x: 220, y: 220 }, { x: 1950, y: 220 }, { x: 220, y: 1380 },
-    { x: 1950, y: 1380 }, { x: 1100, y: 220 }, { x: 1100, y: 1380 }
-  ];
-
+  const spawns = [{ x: 220, y: 220 }, { x: 1950, y: 220 }, { x: 220, y: 1380 }, { x: 1950, y: 1380 }, { x: 1100, y: 220 }, { x: 1100, y: 1380 }];
   let monsterIdx = participants.findIndex(p => p.rolePref === 'monster');
   if (monsterIdx === -1) {
     const candidates = participants.map((p, i) => p.rolePref !== 'survivor' ? i : -1).filter(i => i !== -1);
     monsterIdx = candidates.length > 0 ? candidates[Math.floor(Math.random() * candidates.length)] : 0;
   }
-
   return participants.map((p, idx) => {
-    const isMonster = idx === monsterIdx;
-    const sp = spawns[idx % spawns.length];
+    const isMonster = idx === monsterIdx, sp = spawns[idx % spawns.length];
     const maxHp = (!isMonster && p.perk === 'thickskin') ? 120 : 100;
-    const mStats = GAME_DATA.shop.monsters.find(m => m.id === p.monster) || GAME_DATA.shop.monsters[0];
-
-    return {
-      id: p.id,
-      name: p.name,
-      isBot: !!p.isBot,
-      role: isMonster ? 'monster' : 'survivor',
-      x: sp.x,
-      y: sp.y,
-      facingX: 1,
-      facingY: 0,
-      moving: false,
-      hp: maxHp,
-      maxHp,
-      dead: false,
-      skinColor: p.skinColor,
-      shirtColor: p.shirtColor,
-      pantsColor: p.pantsColor,
-      face: p.face,
-      hat: p.hat,
-      ability: p.ability,
-      perk: p.perk,
-      monsterId: mStats.id,
-      monsterStats: mStats,
-      abilityCd: 0,
-      swipeCd: 0,
-      pounceTimer: 0,
-      fadeTimer: 0,
-      cloakWindup: 0,
-      invisible: false,
-      invisTimer: 0,
-      appleTimer: 0
-    };
+    const mStats = GAME_DATA.shop.monsters.find(m => m.id === p.monster) || GAME_DATA.shop.monsters;
+    return { id: p.id, name: p.name, isBot: !!p.isBot, role: isMonster ? 'monster' : 'survivor', x: sp.x, y: sp.y, facingX: 1, facingY: 0, moving: false, hp: maxHp, maxHp, dead: false, skinColor: p.skinColor, shirtColor: p.shirtColor, pantsColor: p.pantsColor, face: p.face, hat: p.hat, ability: p.ability, perk: p.perk, monsterId: mStats.id, monsterStats: mStats, abilityCd: 0, swipeCd: 0, pounceTimer: 0, fadeTimer: 0, cloakWindup: 0, invisible: false, invisTimer: 0, appleTimer: 0 };
   });
 }
 
 function startMatch(mapKey, participants, isSolo, localId) {
-  Match.active = true;
-  Match.isSolo = isSolo;
-  Match.localId = localId;
-  Match.mapState = generateMapLayout(mapKey);
-  Match.entities = buildEntities(participants);
-  Match.timer = 180;
-  Match.remoteInputs = {};
-  Match.lastTime = performance.now();
-
-  document.getElementById('gameover-overlay').classList.add('hidden');
-  showScreen('game-screen');
-  requestAnimationFrame(gameLoop);
+  Match.active = true; Match.isSolo = isSolo; Match.localId = localId; Match.mapState = generateMapLayout(mapKey); Match.entities = buildEntities(participants); Match.timer = 180; Match.remoteInputs = {}; Match.lastTime = performance.now();
+  document.getElementById('gameover-overlay').classList.add('hidden'); showScreen('game-screen'); requestAnimationFrame(gameLoop);
 }
 
 document.getElementById('solo-survivor-btn').addEventListener('click', () => {
@@ -1756,93 +660,33 @@ document.getElementById('start-match-btn').addEventListener('click', () => {
   if (!NetManager.isHost) return;
   const mapKey = document.getElementById('lobby-map-select').value;
   const players = NetManager.getLobbyPlayers(getLocalPlayerProfile());
-  if (players.length < 2) {
-    players.push({ id: 'bot_fill', name: 'Bot', isBot: true, rolePref: 'auto', skinColor: '#e0bfa0', shirtColor: '#2563eb', pantsColor: '#1e293b', face: 'default', monster: 'stalker' });
-  }
+  if (players.length < 2) players.push({ id: 'bot_fill', name: 'Bot', isBot: true, rolePref: 'auto', skinColor: '#e0bfa0', shirtColor: '#2563eb', pantsColor: '#1e293b', face: 'default', monster: 'stalker' });
   const entities = buildEntities(players);
   NetManager.broadcastStartMatch({ mapKey, entities });
-  Match.active = true;
-  Match.isSolo = false;
-  Match.localId = 'host';
-  Match.mapState = generateMapLayout(mapKey);
-  Match.entities = entities;
-  Match.timer = 180;
-  Match.lastTime = performance.now();
-  document.getElementById('gameover-overlay').classList.add('hidden');
-  showScreen('game-screen');
-  requestAnimationFrame(gameLoop);
+  Match.active = true; Match.isSolo = false; Match.localId = 'host'; Match.mapState = generateMapLayout(mapKey); Match.entities = entities; Match.timer = 180; Match.lastTime = performance.now();
+  document.getElementById('gameover-overlay').classList.add('hidden'); showScreen('game-screen'); requestAnimationFrame(gameLoop);
 });
-
-NetManager.onMatchStart = (payload) => {
-  Match.active = true;
-  Match.isSolo = false;
-  Match.localId = NetManager.peer.id;
-  Match.mapState = generateMapLayout(payload.mapKey);
-  Match.entities = payload.entities;
-  Match.timer = 180;
-  Match.lastTime = performance.now();
-  document.getElementById('gameover-overlay').classList.add('hidden');
-  showScreen('game-screen');
-  requestAnimationFrame(gameLoop);
-};  
-    NetManager.onClientInput = (peerId, input) => {
-  Match.remoteInputs[peerId] = input;
-};
-
-NetManager.onGameState = (state) => {
-  if (!NetManager.isHost) {
-    Match.entities = state.entities;
-    Match.timer = state.timer;
-    Match.mapState.generators = state.generators;
-    if (state.gameOver) {
-      triggerGameOver(state.gameOver.title, state.gameOver.reason, state.gameOver.survivorsWon);
-    }
-  }
-};
-
 function getLocalInput() {
-  let dx = 0;
-  let dy = 0;
+  let dx = 0, dy = 0;
   if (Match.keys['KeyW'] || Match.keys['ArrowUp']) dy -= 1;
   if (Match.keys['KeyS'] || Match.keys['ArrowDown']) dy += 1;
   if (Match.keys['KeyA'] || Match.keys['ArrowLeft']) dx -= 1;
   if (Match.keys['KeyD'] || Match.keys['ArrowRight']) dx += 1;
-  return {
-    dx,
-    dy,
-    repair: !!Match.keys['KeyF'],
-    ability: !!Match.keys['KeyE'],
-    attack: !!Match.keys['Space']
-  };
+  return { dx, dy, repair: !!Match.keys['KeyF'], ability: !!Match.keys['KeyE'], attack: !!Match.keys['Space'] };
 }
 
 function getBotInput(bot) {
   if (bot.role === 'monster') {
     const targets = Match.entities.filter(e => e.role === 'survivor' && !e.dead && !e.invisible);
     if (targets.length === 0) return { dx: 0, dy: 0 };
-    let nearest = targets[0];
-    let bestDist = Infinity;
-    targets.forEach(t => {
-      const d = Math.hypot(t.x - bot.x, t.y - bot.y);
-      if (d < bestDist) {
-        bestDist = d;
-        nearest = t;
-      }
-    });
+    let nearest = targets[0], bestDist = Infinity;
+    targets.forEach(t => { const d = Math.hypot(t.x - bot.x, t.y - bot.y); if (d < bestDist) { bestDist = d; nearest = t; } });
     const ang = Math.atan2(nearest.y - bot.y, nearest.x - bot.x);
-    return {
-      dx: Math.cos(ang),
-      dy: Math.sin(ang),
-      attack: bestDist < 65,
-      ability: bestDist < 240 && bestDist > 80
-    };
+    return { dx: Math.cos(ang), dy: Math.sin(ang), attack: bestDist < 65, ability: bestDist < 240 && bestDist > 80 };
   } else {
     const monster = Match.entities.find(e => e.role === 'monster');
     const distM = monster ? Math.hypot(monster.x - bot.x, monster.y - bot.y) : 999;
-    if (distM < 260) {
-      const ang = Math.atan2(bot.y - monster.y, bot.x - monster.x);
-      return { dx: Math.cos(ang), dy: Math.sin(ang) };
-    }
+    if (distM < 260) { const ang = Math.atan2(bot.y - monster.y, bot.x - monster.x); return { dx: Math.cos(ang), dy: Math.sin(ang) }; }
     const gen = Match.mapState.generators.find(g => !g.done);
     if (!gen) return { dx: 0, dy: 0 };
     const distG = Math.hypot(gen.x - bot.x, gen.y - bot.y);
@@ -1855,44 +699,18 @@ function getBotInput(bot) {
 function damageSurvivor(target, baseDmg) {
   if (target.dead) return;
   let dmg = baseDmg;
-  if (target.cloakWindup > 0) {
-    dmg = Math.round(baseDmg * 1.2);
-    target.cloakWindup = 0;
-    target.abilityCd = 60;
-  }
+  if (target.cloakWindup > 0) { dmg = Math.round(baseDmg * 1.2); target.cloakWindup = 0; target.abilityCd = 60; }
   target.hp = Math.max(0, target.hp - dmg);
-  if (target.hp === 0) {
-    target.dead = true;
-    target.invisible = false;
-  }
+  if (target.hp === 0) { target.dead = true; target.invisible = false; }
 }
 
 function updateSimulation(dt) {
   Match.timer = Math.max(0, Match.timer - dt);
-
   Match.entities.forEach(ent => {
     if (ent.dead) return;
-    ent.abilityCd = Math.max(0, ent.abilityCd - dt);
-    ent.swipeCd = Math.max(0, ent.swipeCd - dt);
-    ent.appleTimer = Math.max(0, ent.appleTimer - dt);
-    ent.fadeTimer = Math.max(0, ent.fadeTimer - dt);
-
-    if (ent.cloakWindup > 0) {
-      ent.cloakWindup -= dt;
-      if (ent.cloakWindup <= 0) {
-        ent.cloakWindup = 0;
-        ent.invisible = true;
-        ent.invisTimer = 7;
-      }
-    }
-    if (ent.invisible) {
-      ent.invisTimer -= dt;
-      if (ent.invisTimer <= 0) {
-        ent.invisible = false;
-        ent.abilityCd = 60;
-      }
-    }
-
+    ent.abilityCd = Math.max(0, ent.abilityCd - dt); ent.swipeCd = Math.max(0, ent.swipeCd - dt); ent.appleTimer = Math.max(0, ent.appleTimer - dt); ent.fadeTimer = Math.max(0, ent.fadeTimer - dt);
+    if (ent.cloakWindup > 0) { ent.cloakWindup -= dt; if (ent.cloakWindup <= 0) { ent.cloakWindup = 0; ent.invisible = true; ent.invisTimer = 7; } }
+    if (ent.invisible) { ent.invisTimer -= dt; if (ent.invisTimer <= 0) { ent.invisible = false; ent.abilityCd = 60; } }
     let inp = { dx: 0, dy: 0 };
     if (ent.id === Match.localId) inp = getLocalInput();
     else if (ent.isBot) inp = getBotInput(ent);
@@ -1904,101 +722,51 @@ function updateSimulation(dt) {
 
     if (ent.pounceTimer > 0) {
       ent.pounceTimer -= dt;
-      const stepX = ent.facingX * 560 * dt;
-      const stepY = ent.facingY * 560 * dt;
+      const stepX = ent.facingX * 560 * dt, stepY = ent.facingY * 560 * dt;
       if (!collidesWithMap(ent.x + stepX, ent.y, 20, Match.mapState)) ent.x += stepX;
       if (!collidesWithMap(ent.x, ent.y + stepY, 20, Match.mapState)) ent.y += stepY;
-
-      Match.entities.forEach(s => {
-        if (s.role === 'survivor' && !s.dead && Math.hypot(s.x - ent.x, s.y - ent.y) < 44) {
-          damageSurvivor(s, ent.monsterStats.abilityDmg || 35);
-          ent.pounceTimer = 0;
-        }
-      });
+      Match.entities.forEach(s => { if (s.role === 'survivor' && !s.dead && Math.hypot(s.x - ent.x, s.y - ent.y) < 44) { damageSurvivor(s, ent.monsterStats.abilityDmg || 35); ent.pounceTimer = 0; } });
     } else if (inp.dx !== 0 || inp.dy !== 0) {
-      const len = Math.hypot(inp.dx, inp.dy);
-      const nx = inp.dx / len;
-      const ny = inp.dy / len;
-      ent.facingX = nx;
-      ent.facingY = ny;
-      ent.moving = true;
-      const stepX = nx * speed * dt;
-      const stepY = ny * speed * dt;
+      const len = Math.hypot(inp.dx, inp.dy), nx = inp.dx / len, ny = inp.dy / len;
+      ent.facingX = nx; ent.facingY = ny; ent.moving = true;
+      const stepX = nx * speed * dt, stepY = ny * speed * dt;
       if (!collidesWithMap(ent.x + stepX, ent.y, 18, Match.mapState)) ent.x += stepX;
       if (!collidesWithMap(ent.x, ent.y + stepY, 18, Match.mapState)) ent.y += stepY;
-    } else {
-      ent.moving = false;
-    }
+    } else ent.moving = false;
 
     if (ent.role === 'survivor') {
       if (inp.repair) {
         const gen = Match.mapState.generators.find(g => !g.done && Math.hypot(g.x - ent.x, g.y - ent.y) < 62);
         if (gen) {
-          const rate = ent.perk === 'fasthands' ? 15 : 12;
-          gen.progress += rate * dt;
-          if (gen.progress >= 100) {
-            gen.progress = 100;
-            gen.done = true;
-            Match.timer = Math.max(0, Match.timer - 25);
-          }
+          gen.progress += (ent.perk === 'fasthands' ? 15 : 12) * dt;
+          if (gen.progress >= 100) { gen.progress = 100; gen.done = true; Match.timer = Math.max(0, Match.timer - 25); }
         }
       }
-
       if (inp.ability && ent.abilityCd <= 0 && ent.cloakWindup <= 0 && !ent.invisible) {
-        if (ent.ability === 'apple') {
-          ent.hp = Math.min(ent.maxHp, ent.hp + 25);
-          ent.abilityCd = 30;
-          ent.appleTimer = 1.5;
-        } else if (ent.ability === 'cloak') {
-          ent.cloakWindup = 3;
-        }
+        if (ent.ability === 'apple') { ent.hp = Math.min(ent.maxHp, ent.hp + 25); ent.abilityCd = 30; ent.appleTimer = 1.5; }
+        else if (ent.ability === 'cloak') ent.cloakWindup = 3;
       }
-    }
-
-    if (ent.role === 'monster') {
+    } else {
       if (inp.attack && ent.swipeCd <= 0) {
         ent.swipeCd = 1.4;
-        Match.entities.forEach(s => {
-          if (s.role === 'survivor' && !s.dead && Math.hypot(s.x - ent.x, s.y - ent.y) < 68) {
-            damageSurvivor(s, ent.monsterStats.swipeDmg || 20);
-          }
-        });
+        Match.entities.forEach(s => { if (s.role === 'survivor' && !s.dead && Math.hypot(s.x - ent.x, s.y - ent.y) < 68) damageSurvivor(s, ent.monsterStats.swipeDmg || 20); });
       }
       if (inp.ability && ent.abilityCd <= 0) {
         ent.abilityCd = ent.monsterStats.abilityCd;
-        if (ent.monsterId === 'stalker') {
-          ent.pounceTimer = 0.32;
-        } else if (ent.monsterId === 'phantom') {
-          ent.fadeTimer = 4;
-        } else {
-          Match.entities.forEach(s => {
-            if (s.role === 'survivor' && !s.dead && Math.hypot(s.x - ent.x, s.y - ent.y) < 130) {
-              damageSurvivor(s, ent.monsterStats.abilityDmg);
-            }
-          });
-        }
+        if (ent.monsterId === 'stalker') ent.pounceTimer = 0.32;
+        else if (ent.monsterId === 'phantom') ent.fadeTimer = 4;
+        else Match.entities.forEach(s => { if (s.role === 'survivor' && !s.dead && Math.hypot(s.x - ent.x, s.y - ent.y) < 130) damageSurvivor(s, ent.monsterStats.abilityDmg); });
       }
     }
   });
-
   const aliveSurvivors = Match.entities.filter(e => e.role === 'survivor' && !e.dead);
-  if (aliveSurvivors.length === 0) {
-    finishMatch('MONSTER WINS!', 'All survivors were eliminated!', false);
-  } else if (Match.timer <= 0) {
-    finishMatch('SURVIVORS WIN!', 'The countdown hit 0:00!', true);
-  }
+  if (aliveSurvivors.length === 0) finishMatch('MONSTER WINS!', 'All survivors were eliminated!', false);
+  else if (Match.timer <= 0) finishMatch('SURVIVORS WIN!', 'The countdown hit 0:00!', true);
 }
 
 function finishMatch(title, reason, survivorsWon) {
   if (!Match.active) return;
-  if (NetManager.isHost && !Match.isSolo) {
-    NetManager.broadcastGameState({
-      entities: Match.entities,
-      timer: Match.timer,
-      generators: Match.mapState.generators,
-      gameOver: { title, reason, survivorsWon }
-    });
-  }
+  if (NetManager.isHost && !Match.isSolo) NetManager.broadcastGameState({ entities: Match.entities, timer: Match.timer, generators: Match.mapState.generators, gameOver: { title, reason, survivorsWon } });
   triggerGameOver(title, reason, survivorsWon);
 }
 
@@ -2007,36 +775,22 @@ function triggerGameOver(title, reason, survivorsWon) {
   const me = Match.entities.find(e => e.id === Match.localId);
   const won = me && ((me.role === 'survivor' && survivorsWon) || (me.role === 'monster' && !survivorsWon));
   const earned = won ? 150 : 50;
-  SaveData.coins += earned;
-  SaveData.save();
-
-  document.getElementById('gameover-title').textContent = title;
-  document.getElementById('gameover-reason').textContent = reason;
-  document.getElementById('coins-earned').textContent = earned;
+  SaveData.coins += earned; SaveData.save();
+  document.getElementById('gameover-title').textContent = title; document.getElementById('gameover-reason').textContent = reason; document.getElementById('coins-earned').textContent = earned;
   document.getElementById('gameover-overlay').classList.remove('hidden');
 }
 
 function updateHUD(me) {
-  const mins = Math.floor(Match.timer / 60);
-  const secs = Math.floor(Match.timer % 60).toString().padStart(2, '0');
+  const mins = Math.floor(Match.timer / 60), secs = Math.floor(Match.timer % 60).toString().padStart(2, '0');
   document.getElementById('hud-timer').textContent = `${mins}:${secs}`;
-
-  const doneGens = Match.mapState.generators.filter(g => g.done).length;
-  document.getElementById('hud-gens').textContent = `${doneGens}/${Match.mapState.generators.length}`;
-
-  const alive = Match.entities.filter(e => e.role === 'survivor' && !e.dead).length;
-  document.getElementById('hud-alive').textContent = alive;
-
+  document.getElementById('hud-gens').textContent = `${Match.mapState.generators.filter(g => g.done).length}/${Match.mapState.generators.length}`;
+  document.getElementById('hud-alive').textContent = Match.entities.filter(e => e.role === 'survivor' && !e.dead).length;
   if (!me) return;
-  const hpPct = Math.max(0, (me.hp / me.maxHp) * 100);
-  document.getElementById('hud-hp-fill').style.width = hpPct + '%';
+  document.getElementById('hud-hp-fill').style.width = Math.max(0, (me.hp / me.maxHp) * 100) + '%';
   document.getElementById('hud-hp-text').textContent = me.role === 'monster' ? 'MONSTER' : `HP: ${me.hp} / ${me.maxHp}`;
-
-  const abBtn = document.getElementById('ability-btn');
-  const atkBtn = document.getElementById('attack-btn');
+  const abBtn = document.getElementById('ability-btn'), atkBtn = document.getElementById('attack-btn');
   if (me.role === 'monster') {
-    atkBtn.classList.remove('hidden');
-    atkBtn.textContent = me.swipeCd > 0 ? `[Space] ${me.swipeCd.toFixed(1)}s` : '[Space] Swipe';
+    atkBtn.classList.remove('hidden'); atkBtn.textContent = me.swipeCd > 0 ? `[Space] ${me.swipeCd.toFixed(1)}s` : '[Space] Swipe';
     abBtn.textContent = me.abilityCd > 0 ? `[E] ${me.monsterStats.abilityName}: ${Math.ceil(me.abilityCd)}s` : `[E] ${me.monsterStats.abilityName}: Ready`;
   } else {
     atkBtn.classList.add('hidden');
@@ -2045,59 +799,38 @@ function updateHUD(me) {
     else if (me.ability === 'none') abBtn.textContent = 'No Ability';
     else abBtn.textContent = me.abilityCd > 0 ? `[E] Cooldown: ${Math.ceil(me.abilityCd)}s` : '[E] Ability: Ready';
   }
-
-  const nearGen = me.role === 'survivor' && !me.dead && Match.mapState.generators.some(g => !g.done && Math.hypot(g.x - me.x, g.y - me.y) < 62);
-  document.getElementById('hud-prompt').classList.toggle('hidden', !nearGen);
+  document.getElementById('hud-prompt').classList.toggle('hidden', !(me.role === 'survivor' && !me.dead && Match.mapState.generators.some(g => !g.done && Math.hypot(g.x - me.x, g.y - me.y) < 62)));
 }
 
 function gameLoop(now) {
   if (!Match.active) return;
-  const dt = Math.min(0.05, (now - Match.lastTime) / 1000);
-  Match.lastTime = now;
-
+  const dt = Math.min(0.05, (now - Match.lastTime) / 1000); Match.lastTime = now;
   if (Match.isSolo || NetManager.isHost) {
     updateSimulation(dt);
-    if (!Match.isSolo && NetManager.isHost) {
-      NetManager.broadcastGameState({
-        entities: Match.entities,
-        timer: Match.timer,
-        generators: Match.mapState.generators
-      });
-    }
-  } else {
-NetManager.sendToHost({ type: 'input', input: getLocalInput() });
+    if (!Match.isSolo && NetManager.isHost) NetManager.broadcastGameState({ entities: Match.entities, timer: Match.timer, generators: Match.mapState.generators });
+  } else NetManager.sendToHost({ type: 'input', input: getLocalInput() });
+
+  const canvas = document.getElementById('game-canvas');
+  canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+  const ctx = canvas.getContext('2d');
+  const me = Match.entities.find(e => e.id === Match.localId) || Match.entities[0];
+  ctx.save(); ctx.translate(-(me ? me.x - canvas.width / 2 : 0), -(me ? me.y - canvas.height / 2 : 0));
+  drawMapAndProps(ctx, Match.mapState);
+  const timeSec = now / 1000;
+  Match.entities.forEach(ent => {
+    if (ent.role === 'monster') drawMonster(ctx, ent, timeSec);
+    else { ent.isLocalOrTeammate = me && (me.role === 'survivor' || ent.id === me.id); drawSurvivor(ctx, ent, timeSec); }
+  });
+  ctx.restore();
+  updateHUD(me);
+  requestAnimationFrame(gameLoop);
 }
-const canvas = document.getElementById('game-canvas');
-canvas.width = window.innerWidth;
-canvas.height = window.innerHeight;
-const ctx = canvas.getContext('2d');
-const me = Match.entities.find(e => e.id === Match.localId) || Match.entities[0];
-const camX = me ? me.x - canvas.width / 2 : 0;
-const camY = me ? me.y - canvas.height / 2 : 0;
-ctx.save();
-ctx.translate(-camX, -camY);
-drawMapAndProps(ctx, Match.mapState);
-const timeSec = now / 1000;
-Match.entities.forEach(ent => {
-if (ent.role === 'monster') {
-drawMonster(ctx, ent, timeSec);
-} else {
-ent.isLocalOrTeammate = me && (me.role === 'survivor' || ent.id === me.id);
-drawSurvivor(ctx, ent, timeSec);
-}
-});
-ctx.restore();
-updateHUD(me);
-requestAnimationFrame(gameLoop);
-}
-document.getElementById('quit-match-btn').addEventListener('click', () => {
-Match.active = false;
-NetManager.cleanup();
+
+document.getElementById('quit-match-btn').addEventListener('click', () => { Match.active = false; NetManager.cleanup(); updateMenuUI(); showScreen('menu-screen'); });
+document.getElementById('return-menu-btn').addEventListener('click', () => { NetManager.cleanup(); updateMenuUI(); showScreen('menu-screen'); });
+
 updateMenuUI();
-showScreen('menu-screen');
-});
-document.getElementById('return-menu-btn').addEventListener('click', () => {
-NetManager.cleanup();
-updateMenuUI();
-showScreen('menu-screen');
-});
+renderPreview();
+</script>
+</body>
+</html>
