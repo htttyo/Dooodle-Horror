@@ -330,11 +330,11 @@ function step(dt){
       if(inp.rep){const g=G.gens.find(x=>!x.done&&Math.hypot(x.x-e.x,x.y-e.y)<58);if(g){g.pr+=(e.pk==='fasthands'?15:12)*dt;if(g.pr>=100){g.done=1;G.tim=Math.max(0,G.tim-25)}}}
       if(inp.ab&&e.acd<=0&&e.wu<=0&&!e.inv){
         if(e.ab==='apple'){e.hp=Math.min(e.mhp,e.hp+25);e.acd=30}
-        else if(e.ab==='cloak'){e.wu=3}
-      }
-    }else{
-      if(inp.atk&&e.scd<=0){e.scd=1.4;G.ents.forEach(s=>{if(s.role==='survivor'&&!s.dead&&Math.hypot(s.x-e.x,s.y-e.y)<65)hitSurv(s,20)})}
-      if(inp.ab&&e.acd<=0){
+        function startSolo(r){
+  const me={id:'me',...prof(),rp:r};
+  const b=[{id:'b1',name:'Kenny',bot:1,rp:'survivor',c1:'#e0bfa0',c2:'#ea580c',c3:'#ea580c',face:'default',pk:'fasthands'},{id:'b2',name:'Kyle',bot:1,rp:'survivor',c1:'#d4a373',c2:'#16a34a',c3:'#1e3a8a',face:'cool',hat:'santa',pk:'sprinter'},{id:'b3',name:'Monster',bot:1,rp:'monster',mon:'stalker'}];
+  initGame(document.getElementById('smap').value,mkEnts([me,...b]),true,'me');
+}
         if(e.mon==='stalker'){e.pnc=0.32;e.acd=23}
         else if(e.mon==='phantom'){e.fade=4;e.acd=20}
         else{e.acd=20;G.ents.forEach(s=>{if(s.role==='survivor'&&!s.dead&&Math.hypot(s.x-e.x,s.y-e.y)<125)hitSurv(s,e.mon==='brute'?30:25)})}
